@@ -6,6 +6,10 @@ Smart Parking là đồ án quản lý bãi đỗ xe tại Đà Nẵng. Khách t
 
 [Cài đặt](#cài-đặt-trên-windows) · [Ba tài khoản mẫu](#ba-tài-khoản-mẫu) · [Dùng thử](#dùng-thử-một-lượt-gửi-xe) · [Trợ lý AI](#bật-trợ-lý-ai) · [Xử lý lỗi](#xử-lý-lỗi-thường-gặp)
 
+[Quy trình chạy hai máy và kịch bản thuyết trình](DEMO.md)
+
+[Giải thích mã nguồn theo vai trò](CODE_GUIDE.md)
+
 ## Cài đặt trên Windows
 
 Cài **PowerShell 7**, **Git**, **.NET SDK 10**, **Node.js 22.12 trở lên** và **Docker Desktop**. Mở Docker Desktop và chờ Docker Engine chạy. Các lệnh dùng PowerShell 7 từ thư mục gốc của repository. [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) · [.NET SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) · [Yêu cầu của Vite](https://vite.dev/guide/) · [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
@@ -13,8 +17,7 @@ Cài **PowerShell 7**, **Git**, **.NET SDK 10**, **Node.js 22.12 trở lên** v�
 ### 1. Tải mã nguồn và chạy PostgreSQL
 
 ```powershell
-git clone --branch main https://github.com/nqtrung9125/smart-parking-system.git
-Set-Location smart-parking-system
+# Chạy trong thư mục SmartParking vừa giải nén.
 
 $dbEnv = './smart-parking-db/.env'
 if (-not (Test-Path $dbEnv)) {
@@ -109,10 +112,13 @@ Chạy từ thư mục gốc với thông tin tài khoản nhận do đơn vị 
 ```powershell
 @{
     'VietQr:BankBin' = (Read-Host 'Ma BIN ngan hang 6 chu so')
+    'VietQr:BankName' = (Read-Host 'Ten ngan hang (tuy chon)')
     'VietQr:AccountNumber' = (Read-Host 'So tai khoan nhan')
     'VietQr:AccountName' = (Read-Host 'Ten tai khoan nhan')
 } | ConvertTo-Json -Compress | dotnet user-secrets set --project ./backend/Parking.Api
 ```
+
+Khi khách hoặc nhân viên mở VietQR cho hóa đơn, lượt gửi chuyển sang chờ đối soát. Nhân viên nhập số tiền thực nhận và mã giao dịch từ sao kê. Nếu khách cần đổi phương thức, nhân viên kiểm tra chưa nhận tiền rồi mở lại lựa chọn thanh toán.
 
 Trên cơ sở dữ liệu trình bày, có thể nhập BIN `970422`, số tài khoản mẫu `0000000000` và tên `KIEM THU`. Tạo một yêu cầu nạp 50.000 đ bằng tài khoản khách, rồi duyệt bằng Admin với mã đối soát giả lập như `LOCAL-TEST-001`. Bỏ qua bước chuyển khoản trong kịch bản này. Khi vận hành thực tế, Admin cần đối chiếu sao kê trước khi duyệt. Doanh thu chỉ ghi các khoản đã thu, gồm phần cọc đã quyết toán và phí đã thanh toán.
 
@@ -126,7 +132,7 @@ Tạo khóa Gemini cho dự án Google AI Studio. Nhập khóa trong PowerShell 
     dotnet user-secrets set --project ./backend/Parking.Api
 ```
 
-Mở **Trợ lý AI** ở góc dưới bên phải sau khi đăng nhập. Với tài khoản đã có xe và đủ tiền cọc, thử câu **“Đặt giúp mình chỗ cho xe máy gần Cầu Rồng, ngày mai từ 19:00 đến 22:00.”** Xem tên bãi, mã ô và báo giá, rồi bấm **Xác nhận đặt cọc** trong chat. Bạn nhận mã đặt chỗ khi hệ thống kiểm tra thành công.
+Sau khi đăng nhập, mở **Trợ lý AI** trên thanh điều hướng hoặc trong **Menu** trên màn hình nhỏ. Với tài khoản đã có xe và đủ tiền cọc, thử câu **“Đặt giúp mình chỗ cho xe máy gần Cầu Rồng, ngày mai từ 19:00 đến 22:00.”** Xem tên bãi, mã ô và báo giá, rồi bấm **Xác nhận đặt cọc** trong chat. Bạn nhận mã đặt chỗ khi hệ thống kiểm tra thành công.
 
 | Vai trò | Câu hỏi để thử |
 | --- | --- |
