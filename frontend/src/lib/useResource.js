@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 
-export function useResource(path, token, { refreshInterval = 0 } = {}) {
+export function useResource(path, token, { refreshInterval = 0, keepPrevious = false } = {}) {
   const [result, setResult] = useState(null)
   const [version, setVersion] = useState(0)
 
@@ -18,7 +18,11 @@ export function useResource(path, token, { refreshInterval = 0 } = {}) {
         if (!signal.aborted) setResult({ path, token, version, data, error: '' })
       } catch (cause) {
         if (!signal.aborted && cause.name !== 'AbortError') {
-          setResult({ path, token, version, data: null, error: cause.message })
+          setResult((prev) => ({
+            path, token, version,
+            data: prev?.path === path && prev?.token === token ? prev.data : null,
+            error: cause.message,
+          }))
         }
       } finally { inFlight = false }
     }
@@ -29,6 +33,8 @@ export function useResource(path, token, { refreshInterval = 0 } = {}) {
   }, [path, token, version, refreshInterval])
 
   function refresh() { setVersion((v) => v + 1) }
-  const match = !!path && result?.path === path && result?.token === token && result?.version === version
-  return { data: match ? result.data : null, loading: !!path && !match, error: match ? result.error : '', refresh }
+  const sameResource = !!path && result?.path === path && result?.token === token
+  const match = sameResource && result.version === version
+  return { data: match || (keepPrevious && sameResource) ? result.data : null,
+    loading: !!path && !match, error: match ? result.error : '', refresh }
 }

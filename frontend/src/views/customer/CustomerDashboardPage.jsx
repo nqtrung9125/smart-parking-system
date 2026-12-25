@@ -1,10 +1,11 @@
-import { useState } from 'react'
+// View [Customer]: Bảng điều khiển tổng quan gửi xe của khách hàng.
 import { Link } from 'react-router'
-import Icon from '../components/Icon'
-import { useAuth } from '../auth/useAuth'
-import { Empty, Loading, Notice } from '../components/Ui'
-import { dateTime, reservationStates, reservationStatus } from '../lib/format'
-import { useResource } from '../lib/useResource'
+import Icon from '../../components/Icon'
+import { useAuth } from '../../auth/useAuth'
+import { Empty, Loading, Notice } from '../../components/Ui'
+import { dateTime, reservationStates, reservationStatus } from '../../lib/format'
+import { useNow } from '../../lib/useNow'
+import { useResource } from '../../lib/useResource'
 
 const actions = [
   { to: '/reservations', icon: 'pin', title: 'Đặt chỗ', description: 'Chọn bãi, giờ đến và ô đỗ.' },
@@ -16,10 +17,10 @@ export default function CustomerDashboardPage() {
   const { user, token } = useAuth()
   const sessions = useResource('/api/parking-sessions/mine/active', token)
   const reservations = useResource('/api/reservations/mine', token)
-  const [openedAt] = useState(Date.now)
+  const now = useNow()
   const upcoming = (reservations.data || [])
-    .filter((item) => (item.status === reservationStates.confirmed && Date.parse(item.endUtc) > openedAt) ||
-      (item.status === reservationStates.pending && Date.parse(item.startUtc) > openedAt))
+    .filter((item) => (item.status === reservationStates.confirmed && Date.parse(item.arrivalDeadlineUtc ?? item.endUtc) > now) ||
+      (item.status === reservationStates.pending && Date.parse(item.startUtc) > now))
     .sort((first, second) => Date.parse(first.startUtc) - Date.parse(second.startUtc))
   const name = user.displayName?.trim()
 

@@ -1,11 +1,13 @@
+// View [Admin]: Bảng điều khiển tổng quan và trang quản lý bãi xe, nhân viên.
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import Icon from '../components/Icon'
-import { useAuth } from '../auth/useAuth'
-import { api } from '../lib/api'
-import { useResource } from '../lib/useResource'
-import { money, vehicleType } from '../lib/format'
-import { PageHeader, Notice, Loading, Empty, Field } from '../components/Ui'
+import Icon from '../../components/Icon'
+import { useAuth } from '../../auth/useAuth'
+import { api } from '../../lib/api'
+import { useResource } from '../../lib/useResource'
+import { money, vehicleType } from '../../lib/format'
+import { PageHeader, Notice, Loading, Empty, Field } from '../../components/Ui'
+import { useConfirm, useToast } from '../../components/feedback'
 
 export function AdminDashboardPage() {
   const { token } = useAuth()
@@ -60,6 +62,8 @@ export function AdminDashboardPage() {
 
 export function AdminManagePage() {
   const { token } = useAuth()
+  const confirm = useConfirm()
+  const toast = useToast()
   const lots = useResource('/api/parking-lots')
   const spots = useResource('/api/parking-spots')
   const staff = useResource('/api/admin/staff', token)
@@ -81,7 +85,7 @@ export function AdminManagePage() {
 
   async function mutate(path, options, success, refresh) {
     setBusy(true); setError(''); setMessage('')
-    try { await api(path, { ...options, token }); setMessage(success); refresh?.() }
+    try { await api(path, { ...options, token }); setMessage(success); toast(success); refresh?.() }
     catch (cause) { setError(cause.message) }
     finally { setBusy(false) }
   }
@@ -91,7 +95,19 @@ export function AdminManagePage() {
     await mutate(editing ? `/api/parking-lots/${editingLotId}` : '/api/parking-lots', { method: editing ? 'PUT' : 'POST', body: { name: lotName, address: lotAddress } }, editing ? 'Đã cập nhật bãi xe.' : 'Đã thêm bãi xe.', () => { lots.refresh(); if (!editing) { setLotName(''); setLotAddress('') } })
   }
   function editLot(lot) { setEditingLotId(lot.id); setLotName(lot.name); setLotAddress(lot.address); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  function deleteLot(lot) { if (window.confirm(`Xóa bãi xe ${lot.name}? Bãi còn chỗ đỗ sẽ không xóa được.`)) mutate(`/api/parking-lots/${lot.id}`, { method: 'DELETE' }, 'Đã xóa bãi xe.', lots.refresh) }
+  async function deleteLot(lot) {
+    const ok = await confirm({
+      title: `Xóa bãi xe ${lot.name}?`,
+      message: `Xóa bãi xe ${lot.name}? Bãi còn chỗ đỗ sẽ không xóa được.`,
+      confirmLabel: 'Xóa bãi',
+      danger: true,
+    })
+    if (!ok) return
+    mutate(`/api/parking-lots/${lot.id}`, { method: 'DELETE' }, 'Đã xóa bãi xe.', () => {
+      lots.refresh()
+      if (editingLotId === lot.id) { setEditingLotId(null); setLotName(''); setLotAddress('') }
+    })
+  }
   async function addSpot(event) {
     event.preventDefault()
     await mutate('/api/parking-spots', { method: 'POST', body: { parkingLotId: Number(spotLotId), code: spotCode, type: Number(spotType) } }, 'Đã thêm chỗ đỗ.', () => { spots.refresh(); setSpotCode('') })
@@ -110,7 +126,19 @@ export function AdminManagePage() {
     await mutate('/api/admin/staff/' + staffAssignment.id + '/lots', { method: 'PUT', body: { parkingLotIds: assignedLotIds } },
       'Đã lưu bãi phụ trách.', () => { staff.refresh(); setStaffAssignment(null) })
   }
-  function revokeStaff(person) { if (window.confirm(`Thu hồi quyền nhân viên của ${person.email}?`)) mutate(`/api/admin/staff/${person.id}`, { method: 'DELETE' }, 'Đã thu hồi quyền. Token cũ có thể còn hiệu lực đến khi hết hạn.', staff.refresh) }
+  async function revokeStaff(person) {
+    const ok = await confirm({
+      title: 'Thu hồi quyền nhân viên?',
+      message: `Thu hồi quyền nhân viên của ${person.email}?`,
+      confirmLabel: 'Thu hồi',
+      danger: true,
+    })
+    if (!ok) return
+    mutate(`/api/admin/staff/${person.id}`, { method: 'DELETE' }, 'Đã thu hồi quyền. Token cũ có thể còn hiệu lực đến khi hết hạn.', () => {
+      staff.refresh()
+      if (staffAssignment?.id === person.id) setStaffAssignment(null)
+    })
+  }
 
   const management = {
     lots: ['Quản lý bãi xe', 'Thêm bãi mới hoặc cập nhật tên và địa chỉ.'],

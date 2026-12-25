@@ -5,7 +5,11 @@ import 'leaflet/dist/leaflet.css'
 export default function CityLotMap({ locations, selectedId, onChoose }) {
   const host = useRef(null)
   const view = useRef(null)
+  const onChooseRef = useRef(onChoose)
   const [tileError, setTileError] = useState(false)
+  useEffect(() => {
+    onChooseRef.current = onChoose
+  }, [onChoose])
   useEffect(() => {
     const map = L.map(host.current, { scrollWheelZoom: false, attributionControl: true })
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -15,6 +19,7 @@ export default function CityLotMap({ locations, selectedId, onChoose }) {
     const markers = new Map()
     const bounds = []
     for (const lot of locations) {
+      if (!Number.isFinite(lot.latitude) || !Number.isFinite(lot.longitude)) continue
       const point = [lot.latitude, lot.longitude]
       bounds.push(point)
       const label = document.createElement('span')
@@ -22,15 +27,16 @@ export default function CityLotMap({ locations, selectedId, onChoose }) {
       const marker = L.marker(point, { title: lot.name, alt: lot.name,
         icon: L.divIcon({ className: 'city-marker', html: 'P', iconSize: [27, 27], iconAnchor: [13, 25] }) })
         .addTo(map).bindTooltip(label, {direction: 'top', offset: [0,-23]})
-        .on('click', () => onChoose(String(lot.id)))
+        .on('click', () => onChooseRef.current(String(lot.id)))
       markers.set(lot.id, marker)
     }
-    map.fitBounds(bounds, { padding: [32, 34], maxZoom: 15, animate:false })
+    if (bounds.length > 0) map.fitBounds(bounds, { padding: [32, 34], maxZoom: 15, animate:false })
+    else map.setView([16.0544, 108.2022], 12, { animate: false })
     const observer = new ResizeObserver(() => map.invalidateSize({pan:false}))
     observer.observe(host.current)
     view.current = {map, markers, tiles}
     return () => { observer.disconnect(); map.remove(); view.current = null }
-  }, [locations, onChoose])
+  }, [locations])
   useEffect(() => {
     if (!view.current) return
     const {map, markers} = view.current

@@ -1,15 +1,18 @@
+// View [Customer]: Đặt chỗ giữ ô trước và theo dõi lịch đặt của tôi.
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useAuth } from '../auth/useAuth'
-import { api } from '../lib/api'
-import { useResource } from '../lib/useResource'
-import { dateTime, money, parkingDuration, spotStatus, vehicleType } from '../lib/format'
-import { Notice, Loading, Empty, Field } from '../components/Ui'
-import BookingPreview from '../components/BookingPreview'
-import ReservationBadge from '../components/ReservationBadge'
-import Icon from '../components/Icon'
-import ParkingPriceTable from '../components/ParkingPriceTable'
-import { bookingInputTime as localTime, hourMs, maxDuration } from '../lib/bookingTime'
+import { useAuth } from '../../auth/useAuth'
+import { api } from '../../lib/api'
+import { useResource } from '../../lib/useResource'
+import { useNow } from '../../lib/useNow'
+import { dateTime, money, parkingDuration, spotStatus, vehicleType } from '../../lib/format'
+import { Notice, Loading, Empty, Field } from '../../components/Ui'
+import { useConfirm, useToast } from '../../components/feedback'
+import BookingPreview from '../../components/BookingPreview'
+import ReservationBadge from '../../components/ReservationBadge'
+import Icon from '../../components/Icon'
+import ParkingPriceTable from '../../components/ParkingPriceTable'
+import { bookingInputTime as localTime, hourMs, maxDuration } from '../../lib/bookingTime'
 
 const quickDurations = [[2, '2 giờ'], [24, '1 ngày'], [72, '3 ngày'], [168, '7 ngày']]
 
@@ -48,6 +51,8 @@ function ReservationHistory({ reservations, cancel, busy }) {
 
 export default function ReservationsPage() {
   const { token } = useAuth()
+  const confirm = useConfirm()
+  const toast = useToast()
   const [params] = useSearchParams()
   const vehicles = useResource('/api/vehicles/mine', token)
   const lots = useResource('/api/parking-lots')
@@ -60,6 +65,7 @@ export default function ReservationsPage() {
   const vehicleId = requestedVehicle ?? (matchingVehicles.length === 1 ? String(matchingVehicles[0].id) : '')
   const [lotId, setLotId] = useState(() => params.get('lot') || '')
   const [spotId, setSpotId] = useState(() => params.get('spot') || '')
+  const now = useNow()
   const [openedAt] = useState(Date.now)
   const [start, setStart] = useState(() => localTime(params.get('startUtc') || NaN) || localTime(openedAt + 10 * 60000))
   const [end, setEnd] = useState(() => localTime(params.get('endUtc') || NaN) || localTime(openedAt + 70 * 60000))
@@ -91,7 +97,7 @@ export default function ReservationsPage() {
     event.preventDefault()
     setError('')
     setMessage('')
-    if (!durationValid || startMs <= openedAt) {
+    if (!durationValid || startMs <= now) {
       setError('Chọn giờ đến trong tương lai và giờ lấy xe trong vòng 30 ngày sau khi đến.')
       return
     }
@@ -123,13 +129,20 @@ export default function ReservationsPage() {
   async function cancel(item) {
     const id = item.id
     const policy = item.depositAmount > 0 ? ` Hủy trước giờ hẹn được hoàn ${money(item.depositAmount)}. Từ giờ hẹn, bãi thu khoản cọc này.` : ''
-    if (!window.confirm(`Hủy lịch #${id}?${policy}`)) return
+    const ok = await confirm({
+      title: `Hủy lịch đặt #${id}?`,
+      message: `Hủy lịch #${id}?${policy}`,
+      confirmLabel: 'Hủy lịch',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     setError('')
     setMessage('')
     try {
       await api(`/api/reservations/${id}/cancel`, { method: 'POST', token })
       setMessage(`Đã hủy đơn #${id}. Xem kết quả xử lý cọc trong lịch đặt.`)
+      toast(`Đã hủy lịch đặt #${id}.`)
       wallet.refresh()
       reservations.refresh()
       spotMap.refresh()
@@ -150,7 +163,7 @@ export default function ReservationsPage() {
     <Notice error={error || vehicles.error || lots.error || pricing.error || estimate.error || wallet.error} success={message} />
     <form className="booking-workbench" onSubmit={create}>
       <section className="panel booking-form booking-controls">
-        <h2>Chọn ô và đặt cọc</h2>
+        <h2>Xe, bãi và giờ gửi</h2>
         {!vehicles.loading && !vehicles.error && !vehicles.data?.length && <p className="helper-text">Bạn cần <Link to="/vehicles">đăng ký xe</Link> trước khi đặt chỗ.</p>}
         <div className="form-grid">
           <Field label="Xe của bạn"><select value={vehicleId} onChange={(event) => {
@@ -168,7 +181,7 @@ export default function ReservationsPage() {
           </select></Field>
         </div>
         <div className="form-grid">
-          <Field label="Giờ đến"><input type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} required /></Field>
+          <Field label="Giờ đến"><input type="datetime-local" value={start} min={localTime(now)} onChange={(event) => setStart(event.target.value)} required /></Field>
           <Field label="Giờ lấy xe dự kiến"><input type="datetime-local" value={end} min={start || undefined}
             max={Number.isFinite(startMs) ? localTime(new Date(startMs + maxDuration)) : undefined}
             onChange={(event) => setEnd(event.target.value)} required /></Field>
@@ -189,7 +202,7 @@ export default function ReservationsPage() {
       </section>
       <BookingPreview map={spotMap} lot={selectedLot} spotId={spotId} onChoose={setSpotId} vehicleTypeId={selectedVehicle?.type} initialMode={params.get('view')?.toUpperCase()} />
       <section className="panel booking-form booking-payment">
-        <h2>Chi phí đặt chỗ</h2>
+        <h2>Chi phí và tiền cọc</h2>
         {chosenSpot && <p className="booked-position"><Icon name="pin" size={16} /> {selectedLot?.name} · Ô {chosenSpot.code}</p>}
         <div className="booking-estimate" aria-live="polite">
           <div><span>Dự kiến nếu ra đúng giờ</span><strong>{estimate.loading ? 'Đang tính…' : estimate.data ? money(estimate.data.total) : '—'}</strong></div>

@@ -1,9 +1,10 @@
+// View [Staff/Admin]: Theo dõi dự báo công suất và cảnh báo quá tải bãi xe.
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
-import { Empty, Field, Loading, Notice, PageHeader } from '../components/Ui'
-import { useResource } from '../lib/useResource'
-import { dateTime } from '../lib/format'
-import './parking-search.css'
+import { useAuth } from '../../auth/useAuth'
+import { Empty, Field, Loading, Notice, PageHeader } from '../../components/Ui'
+import { useResource } from '../../lib/useResource'
+import { dateTime } from '../../lib/format'
+import '../shared/parking-search.css'
 
 const formatError = (error) => error == null ? '—' : error.toLocaleString('vi-VN') + ' chỗ'
 

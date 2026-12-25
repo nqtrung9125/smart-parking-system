@@ -1,9 +1,10 @@
+// View [Admin]: Duyệt và đối soát các yêu cầu nạp số dư ví qua VietQR.
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
-import { Empty, Field, Loading, Notice, PageHeader } from '../components/Ui'
-import { api } from '../lib/api'
-import { dateTime, money } from '../lib/format'
-import { useResource } from '../lib/useResource'
+import { useAuth } from '../../auth/useAuth'
+import { Empty, Field, Loading, Notice, PageHeader } from '../../components/Ui'
+import { api } from '../../lib/api'
+import { dateTime, money } from '../../lib/format'
+import { useResource } from '../../lib/useResource'
 
 export default function WalletReviewPage() {
   const { token } = useAuth()

@@ -5,6 +5,8 @@ import AccountLink from './AccountLink'
 import NavDisclosure from './NavDisclosure'
 import { Brand, SiteFooter } from './SiteChrome'
 import Icon from './Icon'
+import { AssistantMenuButton } from './ParkingAssistant'
+import { ThemeToggle } from './ThemeToggle'
 import './portal.css'
 
 const accountLinks = [
@@ -71,6 +73,21 @@ function PortalNav({ links, label, location }) {
   </nav>
 }
 
+const mobileTabs = {
+  customer: [
+    { to: '/my-parking', label: 'Tổng quan', icon: 'grid' },
+    { to: '/reservations', label: 'Đặt chỗ', icon: 'pin' },
+    { to: '/parked', label: 'Tìm xe', icon: 'map' },
+    { to: '/payments', label: 'Thanh toán', icon: 'wallet' },
+  ],
+  staff: [
+    { to: '/staff/check-in', label: 'Nhận xe', icon: 'car' },
+    { to: '/staff/check-out', label: 'Trả xe', icon: 'arrow' },
+    { to: '/staff/reservations', label: 'Lịch hẹn', icon: 'clock' },
+    { to: '/staff/revenue', label: 'Doanh thu', icon: 'wallet' },
+  ],
+}
+
 export default function PortalLayout({ area }) {
   const { user } = useAuth()
   const location = useLocation()
@@ -79,8 +96,9 @@ export default function PortalLayout({ area }) {
   const config = areas[view]
   const admin = user.roles.includes('Admin')
   const browsing = location.pathname === '/' || location.pathname.startsWith('/lots/')
+  const bottomLinks = mobileTabs[view]
 
-  return <div className={'workspace-shell portal-shell portal-' + view}>
+  return <div className={'workspace-shell portal-shell portal-' + view + (bottomLinks ? ' has-bottom-nav' : '')}>
     <aside className="portal-sidebar" aria-label={config.title}>
       <div className="portal-brand"><Brand /><span>{config.title}</span></div>
       <PortalNav links={config.primary} label={config.title} location={location} />
@@ -95,16 +113,25 @@ export default function PortalLayout({ area }) {
         <NavDisclosure className="mobile-menu" label="Mở điều hướng" trigger="☰ Menu">
           <Link to="/">Trang chủ</Link><PortalNav links={config.primary} label={config.title} location={location} />
           {admin && <Link to={view === 'staff' ? portalPaths.admin : portalPaths.staff}>{view === 'staff' ? 'Về quản trị' : 'Mở ca trực'}</Link>}
+          <AssistantMenuButton />
         </NavDisclosure>
         <div className="portal-top-links">
           {view !== 'customer' && <span className="portal-context">{config.title}</span>}
           <Link to="/#lots" aria-current={browsing ? 'location' : undefined}>{ownArea === 'staff' ? 'Bãi phụ trách' : 'Danh sách bãi xe'}</Link>
           {view === 'customer' && ownArea !== 'customer' && <Link to={portalPaths[ownArea]}>{areas[ownArea].title}</Link>}
         </div>
-        <AccountLink user={user} />
+        <div className="topbar-actions"><ThemeToggle /><AssistantMenuButton className="assistant-header-action" /><AccountLink user={user} /></div>
       </header>
       <Outlet />
       <SiteFooter area={view} />
     </div>
+    {bottomLinks && <nav className="mobile-bottom-nav" aria-label="Điều hướng nhanh">
+      {bottomLinks.map(({ to, label: name, icon }) => {
+        const active = currentLink(to, location)
+        return <Link key={to} to={to} aria-current={active ? 'page' : undefined}>
+          <Icon name={icon} size={19} /><span>{name}</span>
+        </Link>
+      })}
+    </nav>}
   </div>
 }

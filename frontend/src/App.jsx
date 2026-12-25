@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import Icon from './components/Icon'
 import { parkingTones } from './lib/parkingLayout'
 import { spotStatus } from './lib/format'
@@ -24,8 +24,12 @@ const operatorLinks = {
 }
 
 function HomeHero({ operation, area, lots, busy, error, retry }) {
+  const navigate = useNavigate()
   const [selection, setSelection] = useState('')
   const [mode, setMode] = useState('city')
+  const [quickLot, setQuickLot] = useState('')
+  const [quickType, setQuickType] = useState(2)
+  const [quickHours, setQuickHours] = useState(2)
   const catalogue = useResource('/api/parking-search/destinations')
   const locations = useMemo(() => lots.flatMap((item) => {
     const point = catalogue.data?.find((entry) => entry.lotName === item.name && entry.address === item.address)
@@ -37,22 +41,58 @@ function HomeHero({ operation, area, lots, busy, error, retry }) {
   const city = mode === 'city' && hasCoordinates
   const map = useResource(lot ? '/api/parking-spots/map?parkingLotId=' + lot.id : null, undefined, { refreshInterval: 30000 })
   const vacant = map.data?.filter((spot) => spot.status === 'Available').length
+
+  function submitQuickSearch(event) {
+    event.preventDefault()
+    const startMs = Date.now() + 10 * 60000
+    const endMs = startMs + quickHours * 3600000
+    const query = new URLSearchParams({
+      type: String(quickType),
+      startUtc: new Date(startMs).toISOString(),
+      endUtc: new Date(endMs).toISOString(),
+    })
+    if (quickLot) {
+      query.set('lot', quickLot)
+      navigate('/reservations?' + query.toString())
+    } else {
+      navigate('/parking-search?' + query.toString())
+    }
+  }
+
   return <section className="landing-hero" aria-labelledby="hero-title">
     <div className="hero-copy">
       <span className="city-label"><Icon name="pin" size={16} /> Đà Nẵng</span>
       <h1 id="hero-title">{operation ? (area === 'staff' ? 'Theo dõi bãi phụ trách' : 'Theo dõi các bãi xe') : 'Tìm chỗ đỗ tại Đà Nẵng'}</h1>
       <p>{operation ? 'Tra cứu bãi, kiểm tra sơ đồ và trạng thái các ô đỗ.' : 'Tìm bãi theo địa chỉ, xem chỗ trống trên sơ đồ và đặt trước khi đến.'}</p>
-      <div className="hero-buttons">
-        {operation ?
-          <Link className="landing-button hero-primary" to={portalPaths[area]}>{operation} <Icon name="arrow" size={18} /></Link> :
-          <Link className="landing-button hero-primary" to="/parking-search"><Icon name="search" size={18} /> Tìm bãi theo giờ đến</Link>}
-        {operation ?
-          <Link className="landing-button hero-secondary" to="/#lots">Xem danh sách bãi</Link> :
-          <Link className="landing-button hero-secondary" to="/#lots">Xem danh sách bãi <Icon name="arrow" size={17} /></Link>}
-      </div>
+      {!operation ? <form className="hero-quick-search" onSubmit={submitQuickSearch} aria-label="Tìm nhanh chỗ đỗ">
+        <div className="hero-quick-row">
+          <select className="hero-quick-select" aria-label="Chọn bãi xe" value={quickLot} onChange={(event) => setQuickLot(event.target.value)}>
+            <option value="">Tất cả bãi Đà Nẵng</option>
+            {lots.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+          <button type="submit" className="hero-quick-submit">Tìm chỗ ngay →</button>
+        </div>
+        <div className="hero-quick-row">
+          <div className="hero-pill-group" role="group" aria-label="Loại xe">
+            {[[1, 'Xe máy'], [2, 'Ô tô']].map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={quickType === value} onClick={() => setQuickType(value)}>{label}</button>
+            ))}
+          </div>
+          <div className="hero-pill-group" role="group" aria-label="Thời lượng gửi">
+            {[1, 2, 4].map((hours) => (
+              <button key={hours} type="button" aria-pressed={quickHours === hours} onClick={() => setQuickHours(hours)}>{hours} giờ</button>
+            ))}
+          </div>
+        </div>
+      </form> : <div className="hero-buttons">
+        <Link className="landing-button hero-primary" to={portalPaths[area]}>{operation} <Icon name="arrow" size={18} /></Link>
+        <Link className="landing-button hero-secondary" to="/#lots">Xem danh sách bãi</Link>
+      </div>}
     </div>
     <section className="live-plan" aria-label="Sơ đồ bãi xe">
-      <div className="live-plan-head"><label htmlFor="home-lot">Chọn bãi xe</label>
+      <div className="live-plan-head">
+        <label htmlFor="home-lot">Chọn bãi xe</label>
+        {vacant != null && <span className="live-dot-badge" aria-live="polite">{vacant} chỗ trống</span>}
         {!!lots.length && <select id="home-lot" value={lot.id} onChange={(event) => setSelection(event.target.value)}>
           {lots.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>}

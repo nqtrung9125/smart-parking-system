@@ -1,8 +1,9 @@
+// View [Customer]: Lịch sử các lượt đã gửi xe và trạng thái thanh toán.
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth'
-import { useResource } from '../lib/useResource'
-import { dateTime, money, parkingDuration } from '../lib/format'
-import { PageHeader, Loading, Notice, Empty } from '../components/Ui'
+import { useAuth } from '../../auth/useAuth'
+import { useResource } from '../../lib/useResource'
+import { dateTime, money, parkingDuration } from '../../lib/format'
+import { PageHeader, Loading, Notice, Empty } from '../../components/Ui'
 
 export default function HistoryPage() {
   const { token } = useAuth()

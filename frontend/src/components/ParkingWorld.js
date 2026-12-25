@@ -157,8 +157,9 @@ export function buildParkingWorld(scene, layout) {
     targets: [...targetMap.values()],
     showSelection(id, filter) {
       const selected = stateLayers.find((item) => item.spot.id === id)
+      const showSelected = Boolean(selected && (!filter || selected.spot.type === filter))
       markers.forEach((marker, index) => {
-        marker.visible = selected?.spot.type === index + 1
+        marker.visible = showSelected && selected.spot.type === index + 1
         if (marker.visible) marker.position.set(selected.x, .01, selected.z)
       })
       for (const item of stateLayers) {

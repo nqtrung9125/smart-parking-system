@@ -1,0 +1,774 @@
+/* Canonical design tokens & modern UI primitives — see SmartParking/DESIGN.md */
+:root {
+  color-scheme: light dark;
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --surface-canvas: light-dark(#eff6f6, #0d151b);
+  --surface-card: light-dark(#ffffff, #141f27);
+  --surface-elevated: light-dark(#f8fbfb, #1a2832);
+  --surface-subtle: light-dark(#e6f1f0, #1d2d37);
+
+  --ink-primary: light-dark(#122833, #edf4f7);
+  --ink-muted: light-dark(#445e67, #9db2bc);
+
+  --border-hairline: light-dark(#d0e1e1, #263945);
+  --border-strong: light-dark(#aac4c4, #375161);
+
+  --shadow-color-sm: light-dark(rgba(16, 45, 62, 0.06), rgba(0, 0, 0, 0.45));
+  --shadow-color-lg: light-dark(rgba(16, 45, 62, 0.24), rgba(0, 0, 0, 0.72));
+
+  --status-ok-bg: light-dark(#daf4e7, #0e3528);
+  --status-ok-ink: light-dark(#0a5c44, #6ee7b7);
+  --status-warn-bg: light-dark(#fef1d6, #3d2c0b);
+  --status-warn-ink: light-dark(#874f08, #fcd34d);
+  --status-bad-bg: light-dark(#fde5e5, #3f181a);
+  --status-bad-ink: light-dark(#9f2226, #fca5a5);
+
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--surface-canvas);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--surface-canvas);
+}
+
+.workspace-shell {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--portal-ink);
+  background: var(--portal-background);
+}
+
+.workspace-shell.public-shell,
+.workspace-shell.portal-customer {
+  --portal-background: var(--surface-canvas);
+  --portal-ink: var(--ink-primary);
+  --portal-muted: var(--ink-muted);
+  --portal-border: var(--border-hairline);
+  --portal-accent: light-dark(#087163, #2dd4bf);
+  --portal-tint: light-dark(#d9f2e8, #12332f);
+  --portal-rail: #102d3e;
+  --portal-rail-current: #bcf5d4;
+}
+
+.workspace-shell.portal-admin {
+  --portal-background: light-dark(#f0f2fb, #0e101c);
+  --portal-ink: light-dark(#181c36, #eef0fb);
+  --portal-muted: light-dark(#4e5473, #a3a9c9);
+  --portal-border: light-dark(#d8ddf0, #2a2f4a);
+  --portal-accent: light-dark(#434699, #818cf8);
+  --portal-tint: light-dark(#e3e7fb, #222645);
+  --portal-rail: #202750;
+  --portal-rail-current: #dfe5ff;
+}
+
+.workspace-shell.portal-staff {
+  --portal-background: light-dark(#f6f4ef, #141310);
+  --portal-ink: light-dark(#24201a, #f5f2eb);
+  --portal-muted: light-dark(#5f584c, #b7af9f);
+  --portal-border: light-dark(#dfd8cb, #363026);
+  --portal-accent: light-dark(#7e4d16, #f59e0b);
+  --portal-tint: light-dark(#f8ebd2, #382813);
+  --portal-rail: #263244;
+  --portal-rail-current: #fce2aa;
+}
+
+/* Harmonize card, form, and chrome surfaces across light & dark schemes */
+.workspace-shell :is(.panel, .portal-card, .directory-card, .stat-box, .live-plan, .booking-estimate, .deposit-summary, .data-item, .choice-row) {
+  background-color: var(--surface-card);
+  border-color: var(--portal-border);
+  color: var(--portal-ink);
+}
+
+.workspace-shell :is(.panel, .portal-card, .directory-card, .stat-box, .live-plan) {
+  box-shadow: 0 1px 3px var(--shadow-color-sm), 0 12px 26px -20px var(--shadow-color-lg);
+}
+
+.workspace-shell :is(.booking-estimate, .deposit-summary, .parked-details > div, .bill-facts > div) {
+  background-color: var(--surface-elevated);
+  border-color: var(--portal-border);
+}
+
+.workspace-shell .portal-topbar {
+  background-color: color-mix(in oklab, var(--surface-card) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--portal-border);
+  color: var(--portal-ink);
+}
+
+.workspace-shell .field :is(input, select, textarea) {
+  background-color: var(--surface-card);
+  color: var(--portal-ink);
+  border-color: var(--border-strong);
+  border-radius: 10px;
+}
+
+.workspace-shell .light-button {
+  background-color: var(--surface-card);
+  color: var(--portal-ink);
+  border-color: var(--border-strong);
+}
+
+.workspace-shell .light-button:hover:not(:disabled) {
+  background-color: var(--surface-subtle);
+}
+
+.workspace-shell .main-button {
+  background-color: var(--portal-accent);
+  color: light-dark(#ffffff, #0a1418);
+  border-color: transparent;
+}
+
+.workspace-shell .danger-button {
+  background-color: light-dark(#b42318, #ef4444);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.workspace-shell .danger-button:hover:not(:disabled) {
+  background-color: light-dark(#912018, #dc2626);
+}
+
+.workspace-shell .notice-success {
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok-ink);
+  border-color: color-mix(in oklab, var(--status-ok-ink) 28%, transparent);
+}
+
+.workspace-shell .notice-error {
+  background-color: var(--status-bad-bg);
+  color: var(--status-bad-ink);
+  border-color: color-mix(in oklab, var(--status-bad-ink) 28%, transparent);
+}
+
+/* Mono typography for plates, spot codes, references & code */
+code,
+.parked-code,
+.plate-mono,
+.mono-num,
+.qr-block code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Dark mode map readability tweak */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .leaflet-tile-pane {
+    filter: brightness(0.84) contrast(1.06) saturate(0.85);
+  }
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .leaflet-tile-pane {
+  filter: brightness(0.84) contrast(1.06) saturate(0.85);
+}
+
+/* Theme toggle & settings selector */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--portal-border, var(--border-hairline));
+  border-radius: 9px;
+  background: var(--surface-card);
+  color: var(--portal-ink);
+}
+
+.site-top .theme-toggle {
+  color: var(--site-mint, #bcf5d4);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.theme-toggle:hover {
+  background: var(--surface-subtle);
+}
+
+.site-top .theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.theme-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.theme-selector button[aria-pressed="true"] {
+  background: var(--portal-accent);
+  color: light-dark(#ffffff, #0a1418);
+  border-color: var(--portal-accent);
+}
+
+/* Hover & press micro-interactions */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-shell :is(.directory-card, .portal-card[href]) {
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .workspace-shell :is(.directory-card, .portal-card[href]):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--portal-accent) 42%, var(--portal-border));
+  }
+  .workspace-shell :is(.button, .landing-button, .theme-toggle) {
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .workspace-shell :is(.button, .landing-button, .theme-toggle):active:not(:disabled) {
+    transform: scale(0.985);
+  }
+}
+
+/* Native modal confirm dialog (modern-web-guidance: dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(8, 18, 26, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.confirm-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+}
+
+.confirm-dialog[open] {
+  display: block;
+}
+
+.confirm-form {
+  padding: 24px;
+}
+
+.confirm-form h1 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.confirm-form p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+/* Manual popover toast notifications (modern-web-guidance: persistent-toast-notifications) */
+.toast-region {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast-item[popover] {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: 0 14px 34px -12px var(--shadow-color-lg);
+  pointer-events: auto;
+}
+
+.toast-item[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+@supports not selector(:popover-open) {
+  .toast-item[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.toast-item.toast-success {
+  border-left: 4px solid var(--status-ok-ink);
+}
+
+.toast-item.toast-error {
+  border-left: 4px solid var(--status-bad-ink);
+}
+
+.toast-item.toast-info {
+  border-left: 4px solid var(--accent-customer);
+}
+
+.toast-close {
+  flex: 0 0 auto;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.toast-close:hover {
+  background: var(--surface-subtle);
+  color: var(--ink-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-item[popover] {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease, display 0.18s ease, overlay 0.18s ease;
+    transition-behavior: allow-discrete;
+  }
+  .toast-item[popover]:is(:popover-open, .\:popover-open) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @starting-style {
+    .toast-item[popover]:is(:popover-open, .\:popover-open) {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* Semantic skeleton loader (modern-web-guidance: skeleton) */
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: color-mix(in oklab, var(--surface-card) 82%, var(--ink-primary) 18%);
+  --skeleton-highlight: color-mix(in oklab, var(--surface-card) 92%, var(--ink-primary) 8%);
+  pointer-events: none;
+}
+
+.skeleton[aria-busy="true"] :is(p, h2, li, a:where(:not(:is(p, li, h1, h2, h3) a))) {
+  --bar-height: 1.25cap;
+  --bar-radius: calc(var(--bar-height) / 4);
+  --bar-gap: calc(1lh - var(--bar-height));
+  display: block;
+  min-block-size: calc(var(--lines, 1) * 1lh);
+  line-clamp: var(--lines, 1);
+  overflow: hidden;
+  user-select: none;
+  color: transparent;
+  text-decoration: none;
+  background-color: var(--skeleton-tone);
+}
+
+@supports not (line-clamp: 1) {
+  .skeleton[aria-busy="true"] :is(p, h2, li, a:where(:not(:is(p, li, h1, h2, h3) a))) {
+    max-block-size: calc(var(--lines, 1) * 1lh);
+  }
+}
+
+@supports (clip-path: shape(from 0 0, close)) {
+  .skeleton[aria-busy="true"] h2 {
+    --lines: 1;
+    --bars: shape(from var(--bar-radius) 0,
+      hline to calc(58% - var(--bar-radius)),
+      arc to 58% var(--bar-radius) of var(--bar-radius) var(--bar-radius) cw,
+      vline to calc(var(--bar-height) - var(--bar-radius)),
+      arc to calc(58% - var(--bar-radius)) var(--bar-height) of var(--bar-radius) var(--bar-radius) cw,
+      hline to var(--bar-radius),
+      arc to 0 calc(var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+      vline to var(--bar-radius),
+      arc to var(--bar-radius) 0 of var(--bar-radius) var(--bar-radius) cw,
+      close);
+    clip-path: var(--bars);
+  }
+  .skeleton[aria-busy="true"] p {
+    --lines: 2;
+    --bars: shape(from var(--bar-radius) 0,
+      hline to calc(100% - var(--bar-radius)),
+      arc to 100% var(--bar-radius) of var(--bar-radius) var(--bar-radius) cw,
+      vline to calc(var(--bar-height) - var(--bar-radius)),
+      arc to calc(100% - var(--bar-radius)) var(--bar-height) of var(--bar-radius) var(--bar-radius) cw,
+      hline to var(--bar-radius),
+      arc to 0 calc(var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+      vline to var(--bar-radius),
+      arc to var(--bar-radius) 0 of var(--bar-radius) var(--bar-radius) cw,
+      close,
+      move to var(--bar-radius) calc(1lh),
+      hline to calc(72% - var(--bar-radius)),
+      arc to 72% calc(1lh + var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+      vline to calc(1lh + var(--bar-height) - var(--bar-radius)),
+      arc to calc(72% - var(--bar-radius)) calc(1lh + var(--bar-height)) of var(--bar-radius) var(--bar-radius) cw,
+      hline to var(--bar-radius),
+      arc to 0 calc(1lh + var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+      vline to calc(1lh + var(--bar-radius)),
+      arc to var(--bar-radius) calc(1lh) of var(--bar-radius) var(--bar-radius) cw,
+      close);
+    clip-path: var(--bars);
+  }
+}
+
+@supports not (clip-path: shape(from 0 0, close)) {
+  .skeleton[aria-busy="true"] :is(p, h2, li, a:where(:not(:is(p, li, h1, h2, h3) a))) {
+    border-radius: var(--bar-radius);
+  }
+}
+
+.skeleton[aria-busy="true"] :is(button, input) {
+  color: transparent;
+  border-color: transparent;
+  caret-color: transparent;
+  background-image: none;
+  user-select: none;
+  background-color: var(--skeleton-tone);
+}
+
+.skeleton[aria-busy="true"] button > * {
+  visibility: hidden;
+}
+
+.skeleton-stack {
+  display: grid;
+  gap: 10px;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: -120vw 0; }
+  to { background-position: 120vw 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton[aria-busy="true"] :is(p, h2, button, input) {
+    background-image: linear-gradient(110deg, transparent 32%, var(--skeleton-highlight) 50%, transparent 68%);
+    background-size: 120vw 100%;
+    background-attachment: fixed;
+    animation: skeleton-shimmer 1.8s linear infinite;
+  }
+}
+
+@media (forced-colors: active) {
+  .skeleton[aria-busy="true"] {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+  .skeleton[aria-busy="true"] :is(p, h2, li, a, input, button, img, video, canvas) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Actionable Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+}
+
+.empty-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--portal-tint, var(--surface-subtle));
+  color: var(--portal-accent);
+}
+
+.empty-state-action {
+  margin-top: 6px;
+}
+
+/* Airbnb/Uber-inspired hero quick-search bar */
+.hero-quick-search {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  background: var(--surface-card);
+  box-shadow: 0 12px 30px -18px var(--shadow-color-lg);
+}
+
+.hero-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-quick-select {
+  flex: 1 1 190px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.hero-pill-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+}
+
+.hero-pill-group button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.hero-pill-group button[aria-pressed="true"] {
+  background: var(--portal-accent);
+  color: light-dark(#ffffff, #0a1418);
+}
+
+.hero-quick-submit {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--portal-accent);
+  color: light-dark(#ffffff, #0a1418);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-dot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--status-ok-bg);
+  color: var(--status-ok-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-dot-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 2D/3D viewport live status HUD */
+.preview-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hud-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Sticky booking payment panel on desktop */
+@media (min-width: 980px) {
+  .booking-workbench .booking-payment {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+  }
+}
+
+/* Live stay countdown progress card */
+.stay-countdown {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  background: var(--surface-elevated);
+}
+
+.stay-countdown.is-overdue {
+  border-color: color-mix(in oklab, var(--status-bad-ink) 45%, transparent);
+  background: var(--status-bad-bg);
+  color: var(--status-bad-ink);
+}
+
+.stay-countdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.stay-countdown-head strong {
+  font-size: 15px;
+}
+
+.stay-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.stay-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--portal-accent);
+}
+
+.stay-countdown.is-overdue .stay-progress-bar {
+  background: var(--status-bad-ink);
+}
+
+/* Wise-inspired guided 3-step VietQR transfer strip */
+.qr-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.qr-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qr-steps li span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--portal-tint);
+  color: var(--portal-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.copy-done {
+  border-color: var(--status-ok-ink) !important;
+  color: var(--status-ok-ink) !important;
+  background-color: var(--status-ok-bg) !important;
+}
+
+/* Mobile bottom tab bar for Customer & Staff portals */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .portal-shell.has-bottom-nav .portal-body {
+    padding-bottom: 72px;
+  }
+  .portal-shell.has-bottom-nav .toast-region {
+    bottom: 80px;
+  }
+  .mobile-bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--portal-border);
+    background: color-mix(in oklab, var(--surface-card) 94%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .mobile-bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border-radius: 10px;
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .mobile-bottom-nav a[aria-current="page"] {
+    background: var(--portal-tint);
+    color: var(--portal-accent);
+  }
+}

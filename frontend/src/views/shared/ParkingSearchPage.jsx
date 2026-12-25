@@ -1,11 +1,12 @@
+// View [Shared]: Tìm kiếm bãi xe trống gần điểm đến theo giờ dự kiến.
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth'
-import { Field, Empty, Loading, Notice, PageHeader } from '../components/Ui'
-import Icon from '../components/Icon'
-import { useResource } from '../lib/useResource'
-import { bookingInputTime, hourMs, maxDuration } from '../lib/bookingTime'
-import { dateTime, money, vehicleType } from '../lib/format'
+import { useAuth } from '../../auth/useAuth'
+import { Field, Empty, Loading, Notice, PageHeader } from '../../components/Ui'
+import Icon from '../../components/Icon'
+import { useResource } from '../../lib/useResource'
+import { bookingInputTime, hourMs, maxDuration } from '../../lib/bookingTime'
+import { dateTime, money, vehicleType } from '../../lib/format'
 import './parking-search.css'
 
 const kilometers = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })

@@ -1,14 +1,16 @@
+// View [Staff]: Màn hình nhận xe (check-in) và trả xe (check-out) tại bãi.
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Icon from '../components/Icon'
-import { useAuth } from '../auth/useAuth'
-import { api } from '../lib/api'
-import { useResource } from '../lib/useResource'
-import { dateTime, money, parkingDuration, vehicleType } from '../lib/format'
-import { Notice, Loading, Empty, Field } from '../components/Ui'
-import QrImage from '../components/QrImage'
-import ParkingFeeBreakdown from '../components/ParkingFeeBreakdown'
-import ParkingExtensionQueue from '../components/ParkingExtensionQueue'
+import Icon from '../../components/Icon'
+import { useAuth } from '../../auth/useAuth'
+import { api } from '../../lib/api'
+import { useResource } from '../../lib/useResource'
+import { dateTime, money, parkingDuration, vehicleType } from '../../lib/format'
+import { Notice, Loading, Empty, Field } from '../../components/Ui'
+import { useConfirm, useToast } from '../../components/feedback'
+import VietQrDetails from '../../components/VietQrDetails'
+import ParkingFeeBreakdown from '../../components/ParkingFeeBreakdown'
+import ParkingExtensionQueue from '../../components/ParkingExtensionQueue'
 
 function GateHeader({ outbound = false }) {
   return <div className="portal-hero gate-hero">
@@ -72,7 +74,7 @@ export function StaffCheckInPage() {
   const [message, setMessage] = useState('')
   const vehicle = matches.find((v) => v.id === Number(vehicleId))
   const selectedLot = lots.data?.find((lot) => String(lot.id) === lotId) || (lots.data?.length === 1 ? lots.data[0] : null)
-  const candidates = spots.data?.filter((s) => s.parkingLotId === selectedLot?.id && s.isActive && (!vehicle || s.type === vehicle.type)) || []
+  const candidates = spots.data?.filter((s) => s.parkingLotId === selectedLot?.id && s.isActive && !s.isOccupied && (!vehicle || s.type === vehicle.type)) || []
 
   async function search(event) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
@@ -117,7 +119,7 @@ export function StaffCheckInPage() {
         {lots.data.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
       </select></Field>
       <Field label="Chỗ đỗ"><select value={spotId} onChange={(event) => { setSpotId(event.target.value); setReservationId('') }} required><option value="">Chọn chỗ phù hợp</option>{candidates.map((spot) => <option key={spot.id} value={spot.id}>{spot.code} · {vehicleType(spot.type)}</option>)}</select></Field>
-      <Field label="Lịch đặt (nếu có)"><select value={reservationId} onChange={(event) => { const id = event.target.value; setReservationId(id); const booking = reservations.find((r) => r.id === Number(id)); if (booking) { const target = spots.data?.find((s) => s.id === booking.parkingSpotId); setVehicleId(String(booking.vehicleId)); setLotId(String(target?.parkingLotId || '')); setSpotId(String(booking.parkingSpotId)) } }}><option value="">Không có lịch đặt</option>{reservations.filter((r) => !vehicleId || r.vehicleId === Number(vehicleId)).map((r) => <option key={r.id} value={r.id}>#{r.id} · {r.code} · {dateTime(r.startUtc)}</option>)}</select></Field>
+      <Field label="Lịch đặt (nếu có)"><select value={reservationId} onChange={(event) => { const id = event.target.value; setReservationId(id); const booking = reservations.find((r) => r.id === Number(id)); if (booking) { const target = spots.data?.find((s) => s.id === booking.parkingSpotId); const nextLotId = booking.lotId ?? target?.parkingLotId; setVehicleId(String(booking.vehicleId)); setSpotId(String(booking.parkingSpotId)); if (nextLotId != null) { setLotId(String(nextLotId)); setError('') } else { setLotId(''); setError('Chưa tải được bãi của lịch đặt này. Hãy thử cập nhật lại.') } } }}><option value="">Không có lịch đặt</option>{reservations.filter((r) => !vehicleId || r.vehicleId === Number(vehicleId)).map((r) => <option key={r.id} value={r.id}>#{r.id} · {r.code} · {dateTime(r.startUtc)}</option>)}</select></Field>
       <button className="button main-button" disabled={busy || !vehicle || !candidates.some((spot) => spot.id === Number(spotId))}>Xác nhận xe vào</button>
     </form></div></>}
   </main>
@@ -125,13 +127,16 @@ export function StaffCheckInPage() {
 
 export function StaffCheckOutPage() {
   const { token } = useAuth()
+  const confirm = useConfirm()
+  const toast = useToast()
   const active = useResource('/api/parking-sessions/active', token, { refreshInterval: 15000 })
-  const unpaid = useResource('/api/parking-sessions/unpaid', token)
+  const unpaid = useResource('/api/parking-sessions/unpaid', token, { refreshInterval: 8000, keepPrevious: true })
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [transfer, setTransfer] = useState(null)
   const [transaction, setTransaction] = useState('')
+  const [received, setReceived] = useState('')
   const [query, setQuery] = useState('')
   const plateQuery = query.replace(/[^a-z0-9]/gi, '').toUpperCase()
   const matchingPlate = (item) => item.plateNumber.replace(/[^a-z0-9]/gi, '').toUpperCase().includes(plateQuery)
@@ -148,13 +153,40 @@ export function StaffCheckOutPage() {
   }
   async function openTransfer(id) {
     setBusyId(id); setError(''); setMessage('')
-    try { const details = await api('/api/payments/parking-session/' + id + '/transfer', { token }); setTransfer({ ...details, id }); setTransaction('') }
+    setTransfer(null)
+    setTransaction('')
+    setReceived('')
+    try {
+      const path = '/api/payments/parking-session/' + id
+      await api(path + '/transfer-review', { method: 'POST', token })
+      const details = await api(path + '/transfer', { token })
+      setTransfer({ ...details, id })
+    }
     catch (cause) { setError(cause.message) }
-    finally { setBusyId(null) }
+    finally { setBusyId(null); unpaid.refresh() }
+  }
+  async function releaseTransfer(id) {
+    const ok = await confirm({
+      title: 'Xác nhận chưa nhận chuyển khoản?',
+      message: 'Bạn đã kiểm tra sao kê và xác nhận chưa nhận khoản chuyển này?',
+      confirmLabel: 'Mở lại thanh toán',
+      danger: true,
+    })
+    if (!ok) return
+    setBusyId(id); setError(''); setMessage('')
+    try {
+      await api('/api/payments/parking-session/' + id + '/transfer-review', { method: 'DELETE', token })
+      setTransfer(null)
+      const note = `Đã mở lại lựa chọn thanh toán cho lượt #${id}.`
+      setMessage(note)
+      toast(note)
+    } catch (cause) { setError(cause.message) }
+    finally { setBusyId(null); unpaid.refresh() }
   }
   async function pay(id, method = 1) {
+    const body = method === 3 ? { method, note: transaction.trim(), receivedAmount: Number(received) } : { method }
     setBusyId(id); setError(''); setMessage('')
-    try { await api(`/api/payments/parking-session/${id}`, { method: 'POST', token, body: { method, note: method === 3 ? transaction.trim() : undefined } }); setMessage(`Đã ghi nhận thanh toán cho lượt #${id}.`); setTransfer(null); unpaid.refresh() }
+    try { await api(`/api/payments/parking-session/${id}`, { method: 'POST', token, body }); setMessage(`Đã ghi nhận thanh toán cho lượt #${id}.`); setTransfer(null); unpaid.refresh() }
     catch (cause) { setError(cause.message) } finally { setBusyId(null) }
   }
 
@@ -163,7 +195,10 @@ export function StaffCheckOutPage() {
     <Notice error={error || active.error || unpaid.error} success={message} />
     <div className="panel gate-queue-toolbar">
       <Field label="Lọc theo biển số"><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập biển số xe" /></Field>
-      <button className="button light-button" type="button" disabled={active.loading || unpaid.loading} onClick={() => { active.refresh(); unpaid.refresh() }}>Cập nhật danh sách</button>
+      <div className="payment-actions">
+        <a className="button light-button" href="#unpaid-sessions">Chờ thanh toán ({unpaidMatches.length})</a>
+        <button className="button light-button" type="button" disabled={active.loading || unpaid.loading} onClick={() => { active.refresh(); unpaid.refresh() }}>Cập nhật danh sách</button>
+      </div>
     </div>
     <section className="panel gate-queue">
       <div className="panel-head"><h2>Xe đang trong bãi</h2><span className="gate-count">{active.data?.length ?? '—'} xe</span></div>
@@ -174,26 +209,52 @@ export function StaffCheckOutPage() {
           <button className="button main-button" disabled={busyId != null} onClick={() => checkOut(item.id)}>Ghi nhận xe ra</button>
         </div>)}</div>}
     </section>
-    <ParkingExtensionQueue token={token} onReview={active.refresh} />
-    <section className="panel gate-queue section-gap">
+    <section id="unpaid-sessions" className="panel gate-queue section-gap">
       <div className="panel-head"><h2>Chờ thanh toán</h2><span className="gate-count">{unpaid.data?.length ?? '—'} lượt</span></div>
-      {unpaid.loading ? <Loading /> : unpaid.error ? null : !unpaidMatches.length ? <Empty>{plateQuery ? 'Không có lượt phù hợp.' : 'Không có lượt gửi chờ thanh toán.'}</Empty> :
-        <div className="data-list">{unpaidMatches.map((item) => <div className="data-item" key={item.id}>
-          <div><strong>{item.plateNumber} · {money(item.amountDue)} còn phải thu</strong>{item.depositApplied > 0 && <span>Tổng phí {money(item.fee)} · Đã trừ cọc {money(item.depositApplied)}</span>}<span>{item.lotName} · Ra bãi {dateTime(item.checkOutUtc)} · Gửi {parkingDuration(Date.parse(item.checkOutUtc) - Date.parse(item.checkInUtc))} · Lượt #{item.id}</span><ParkingFeeBreakdown charge={item} /></div>
-          <div className="payment-actions">
-            <button className="button light-button" disabled={busyId != null} onClick={() => openTransfer(item.id)}>Chuyển khoản QR</button>
-            <button className="button main-button" disabled={busyId != null} onClick={() => pay(item.id)}>Đã thu tiền mặt</button>
+      {unpaid.loading && !unpaid.data ? <Loading /> : unpaid.error ? null : !unpaidMatches.length ? <Empty>{plateQuery ? 'Không có lượt phù hợp.' : 'Không có lượt gửi chờ thanh toán.'}</Empty> :
+        <div className="data-list">{unpaidMatches.map((item) => <article className="unpaid-item" key={item.id}>
+          <div className="data-item">
+            <div><strong>{item.plateNumber} · {money(item.amountDue)} còn phải thu</strong>{item.depositApplied > 0 && <span>Tổng phí {money(item.fee)} · Đã trừ cọc {money(item.depositApplied)}</span>}<span>{item.lotName} · Ra bãi {dateTime(item.checkOutUtc)} · Gửi {parkingDuration(Date.parse(item.checkOutUtc) - Date.parse(item.checkInUtc))} · Lượt #{item.id}</span><ParkingFeeBreakdown charge={item} /></div>
+            <div>
+              {item.bankTransferRequestedAtUtc && <span className="pill pill-amber">Chờ đối soát chuyển khoản</span>}
+              <div className="payment-actions">
+                <button className="button light-button" disabled={busyId != null} onClick={() => openTransfer(item.id)}>
+                  {item.bankTransferRequestedAtUtc ? 'Đối soát VietQR' : 'Chuyển khoản QR'}
+                </button>
+                {item.bankTransferRequestedAtUtc ?
+                  <button className="button light-button" type="button" disabled={busyId != null} onClick={() => releaseTransfer(item.id)}>Chưa nhận tiền</button> :
+                  <button className="button main-button" disabled={busyId != null}
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: `Thu tiền mặt lượt #${item.id}?`,
+                        message: `Xác nhận đã thu ${money(item.amountDue)} tiền mặt cho lượt #${item.id}?`,
+                        confirmLabel: 'Đã thu tiền mặt',
+                      })
+                      if (ok) pay(item.id)
+                    }}>
+                    Đã thu tiền mặt
+                  </button>}
+              </div>
+            </div>
           </div>
-        </div>)}</div>}
+          {transfer?.id === item.id && <section className="transfer-review">
+            <div className="panel-head"><h3>Đối soát lượt #{item.id}</h3>
+              <button className="button light-button" type="button" onClick={() => setTransfer(null)}>Đóng</button></div>
+            {transfer.enabled ? <form onSubmit={(event) => { event.preventDefault(); pay(item.id, 3) }}>
+              <VietQrDetails transfer={transfer} reference={transfer.reference} label="Mã VietQR chuyển khoản phí gửi xe" />
+              <p>Kiểm tra số tiền và nội dung trên tài khoản nhận trước khi xác nhận.</p>
+              <Field label="Số tiền thực nhận (đồng)" hint={received && Number(received) !== transfer.amount ? 'Số tiền phải khớp hóa đơn.' : undefined}>
+                <input type="number" inputMode="numeric" min="1" step="1" value={received} disabled={busyId != null}
+                  onChange={(event) => setReceived(event.target.value)} required />
+              </Field>
+              <Field label="Mã giao dịch đã đối soát">
+                <input maxLength={80} value={transaction} disabled={busyId != null} onChange={(event) => setTransaction(event.target.value)} required />
+              </Field>
+              <button className="button main-button" disabled={busyId != null || Number(received) !== transfer.amount || !transaction.trim()}>Xác nhận đã nhận chuyển khoản</button>
+            </form> : <p>Bãi xe chưa cấu hình tài khoản nhận chuyển khoản.</p>}
+          </section>}
+        </article>)}</div>}
     </section>
-    {transfer && <section className="panel section-gap">
-      <div className="panel-head"><h2>Chuyển khoản lượt #{transfer.id}</h2><button className="button light-button" type="button" onClick={() => setTransfer(null)}>Đóng</button></div>
-      {transfer.enabled ? <form onSubmit={(event) => { event.preventDefault(); pay(transfer.id, 3) }}>
-        <div className="qr-block"><QrImage key={transfer.id} value={transfer.payload} label="Mã VietQR chuyển khoản phí gửi xe" /><div><p>{transfer.name} · {transfer.account}</p><p><strong>{money(transfer.amount)}</strong> · Nội dung: <code>{transfer.reference}</code></p></div></div>
-        <p>Kiểm tra số tiền và nội dung trên tài khoản nhận trước khi xác nhận.</p>
-        <Field label="Mã giao dịch đã đối soát"><input maxLength={80} value={transaction} onChange={(event) => setTransaction(event.target.value)} required /></Field>
-        <button className="button main-button" disabled={busyId != null || !transaction.trim()}>Xác nhận đã nhận chuyển khoản</button>
-      </form> : <p>Bãi xe chưa cấu hình tài khoản nhận chuyển khoản. Bạn có thể thu tiền mặt.</p>}
-    </section>}
+    <ParkingExtensionQueue token={token} onReview={active.refresh} />
   </main>
 }
