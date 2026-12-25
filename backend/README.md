@@ -17,3 +17,9 @@ Mở `Parking.Api/Parking.Api.csproj` trong Visual Studio. Bắt đầu từ `Pr
 | `Migrations/` | Lịch sử thay đổi cơ sở dữ liệu và bản chụp mô hình Entity Framework. |
 
 Ví dụ, khi sửa phí trả xe trễ, bắt đầu ở `Services/ParkingPricing.cs`. Lần theo `Controllers/Staff/ParkingSessionsController.cs` để xem lúc chốt hóa đơn và `Controllers/Staff/ParkingExtensionsController.cs` để xem phí đã phát sinh được chuyển sang lần gia hạn thế nào.
+
+## Bảo mật & toàn vẹn dữ liệu
+
+- `Program.cs` cấu hình `UseForwardedHeaders()` (proxy loopback), lưu vòng khóa Data Protection mã hóa CCCD (`DataProtection:KeyDirectory`, mặc định `App_Data/DataProtection-Keys`) và đọc CORS ngoài Development từ `Cors:AllowedOrigins`.
+- `AccountEndpoints.cs` phân vùng giới hạn tần suất `"Account"` theo user ID (đã đăng nhập) hoặc IP khách (ẩn danh). `SecurityController.cs` áp dụng cơ chế khóa tạm của Identity khi nhập sai mật khẩu/OTP.
+- Migration `20261225023316_HardenIntegrityConstraints` bổ sung unique index cho `ParkingSessions.ReservationId`, `WalletTopUps.BankTransactionCode`, khóa ngoại người duyệt và các ràng buộc `CHECK` (gồm chuẩn hóa `BankReceipts.Code` không chứa khoảng trắng).
