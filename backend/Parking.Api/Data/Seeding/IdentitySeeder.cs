@@ -4,7 +4,7 @@ namespace Parking.Api.Data;
 
 public static class IdentitySeeder
 {
-    public static async Task SeedAsync(WebApplication app)
+    public static async Task SeedAsync(WebApplication app, bool bootstrapAdmin = true)
     {
         using var scope = app.Services.CreateScope();
         var roles = scope.ServiceProvider
@@ -16,7 +16,7 @@ public static class IdentitySeeder
                 await roles.CreateAsync(new IdentityRole(name));
         }
 
-        if (!app.Environment.IsDevelopment()) return;
+        if (!bootstrapAdmin || !app.Environment.IsDevelopment()) return;
 
         var email = app.Configuration["BootstrapAdmin:Email"];
         var password = app.Configuration["BootstrapAdmin:Password"];

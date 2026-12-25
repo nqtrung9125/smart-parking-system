@@ -7,3 +7,4 @@
 **/secrets.json
 **/*.user
 **/*.local.http
+**/App_Data/

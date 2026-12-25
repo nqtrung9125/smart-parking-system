@@ -1,3 +1,4 @@
+#requires -Version 7.0
 param([string]$BaseUrl = 'http://127.0.0.1:5188', [switch]$ConfiguredTransfer)
 
 $ErrorActionPreference = 'Stop'
@@ -8,12 +9,12 @@ if (-not $env:PARKING_TEST_ADMIN_EMAIL -or -not $env:PARKING_TEST_ADMIN_PASSWORD
 function CallApi($method, $path, $body = $null, $token = $null) {
     $headers = @{}
     if ($token) { $headers['Authorization'] = "Bearer $token" }
-    $args = @{ Uri = "$BaseUrl$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true }
+    $requestParams = @{ Uri = "$BaseUrl$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true }
     if ($null -ne $body) {
-        $args['ContentType'] = 'application/json'
-        $args['Body'] = ConvertTo-Json -InputObject $body -Compress
+        $requestParams['ContentType'] = 'application/json'
+        $requestParams['Body'] = ConvertTo-Json -InputObject $body -Compress
     }
-    $response = Invoke-WebRequest @args
+    $response = Invoke-WebRequest @requestParams
     $data = $null
     if ($response.Content) {
         $content = if ($response.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($response.Content) } else { $response.Content }
@@ -178,7 +179,18 @@ Expect $transfer.Data.enabled ([bool]$ConfiguredTransfer) 'QR availability match
 Expect (CallApi 'POST' $paymentPath @{ method = 3 } $staffToken).Status 400 'transfer requires an audited reference'
 if ($ConfiguredTransfer) {
     if ($transfer.Data.payload -notmatch '^00020101021238.*540450005802VN.*6304[0-9A-F]{4}$') { throw 'Invalid VietQR envelope or amount' }
-    $pay = CallApi 'POST' $paymentPath @{ method = 3; note = "TEST$suffix" } $staffToken
+    Expect (CallApi 'POST' "$paymentPath/transfer-review" $null $customerToken).Status 204 'customer opens bank review'
+    Expect (CallApi 'POST' "$paymentPath/transfer-review" $null $customerToken).Status 204 'opening bank review is idempotent'
+    Expect ([bool](CallApi 'GET' '/api/payments/mine' $null $customerToken).Data[0].bankTransferRequestedAtUtc) $true 'pending review is visible to customer'
+    Expect ([bool](CallApi 'GET' '/api/parking-sessions/unpaid' $null $staffToken).Data[0].bankTransferRequestedAtUtc) $true 'pending review is visible at the gate'
+    Expect (CallApi 'POST' "$paymentPath/balance" $null $customerToken).Status 409 'pending review blocks balance payment'
+    Expect (CallApi 'POST' $paymentPath @{ method = 1 } $staffToken).Status 409 'pending review blocks cash payment'
+    Expect (CallApi 'DELETE' "$paymentPath/transfer-review" $null $customerToken).Status 403 'customer cannot clear reconciliation'
+    Expect (CallApi 'DELETE' "$paymentPath/transfer-review" $null $staffToken).Status 204 'assigned staff can release reconciliation'
+    Expect (CallApi 'POST' "$paymentPath/transfer-review" $null $staffToken).Status 204 'assigned staff can reopen reconciliation'
+    Expect (CallApi 'POST' $paymentPath @{ method = 3; note = "TEST$suffix" } $staffToken).Status 400 'transfer requires received amount'
+    Expect (CallApi 'POST' $paymentPath @{ method = 3; note = "TEST$suffix"; receivedAmount = 4999 } $staffToken).Status 400 'transfer rejects incorrect received amount'
+    $pay = CallApi 'POST' $paymentPath @{ method = 3; note = "TEST$suffix"; receivedAmount = 5000 } $staffToken
     Expect $pay.Status 201 'staff record verified transfer'
 } else {
     $pay = CallApi 'POST' $paymentPath @{ method = 1 } $staffToken
@@ -205,6 +217,9 @@ Expect (CallApi 'POST' "$customerExit/check-out" @{ expectedFee = 5000 } $custom
 Expect @((CallApi 'GET' '/api/parking-sessions/unpaid' $null $staffToken).Data).Count 0 'staff unpaid list excludes the other lot'
 Expect (CallApi 'POST' "/api/payments/parking-session/$($otherSession.Data.id)" @{ method = 1 } $staffToken).Status 404 'staff cannot record payment in the other lot'
 Expect (CallApi 'GET' "$paymentPath/transfer" $null $customerToken).Status 409 'paid session no longer issues transfer QR'
+if ($ConfiguredTransfer) {
+    Expect (CallApi 'POST' "$paymentPath/transfer-review" $null $customerToken).Status 409 'customer cannot reopen a settled transfer'
+}
 $receipt = (CallApi 'GET' '/api/payments/mine' $null $customerToken).Data | Where-Object sessionId -eq $checkIn.Data.id
 Expect ([bool]$receipt.paidAtUtc) $true 'customer can read updated receipt'
 Expect $receipt.paymentMethod $pay.Data.method 'customer receipt displays actual payment method'
@@ -257,7 +272,7 @@ if ($ConfiguredTransfer) {
     Expect (CallApi 'POST' "/api/reservations/$($reservation.Data.id)/release" $null $staffToken).Status 204 'lot cancellation succeeds'
     Expect (CallApi 'GET' $walletPath $null $customerToken).Data.balance 5000 'lot cancellation releases deposit'
     $otherPaymentPath = "/api/payments/parking-session/$($otherSession.Data.id)"
-    Expect (CallApi 'POST' $otherPaymentPath @{ method = 3; note = "top$suffix" } $adminToken).Status 409 'top-up receipt cannot also pay a parking bill'
+    Expect (CallApi 'POST' $otherPaymentPath @{ method = 3; note = "top$suffix"; receivedAmount = $exitQuote.Data.charge.total } $adminToken).Status 409 'top-up receipt cannot also pay a parking bill'
     Expect (CallApi 'POST' "$otherPaymentPath/balance" $null $adminToken).Status 404 'admin cannot debit an unrelated balance'
     $nextSession = CallApi 'POST' '/api/parking-sessions/check-in' @{ vehicleId = $vehicle.Data.id; parkingSpotId = $otherSpot.Data.id } $adminToken
     Expect $nextSession.Status 201 'creates a second unpaid bill for the race test'
