@@ -1,5 +1,5 @@
 // View [Staff]: Màn hình nhận xe (check-in) và trả xe (check-out) tại bãi.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/Icon'
 import { useAuth } from '../../auth/useAuth'
@@ -11,6 +11,21 @@ import { useConfirm, useToast } from '../../components/feedback'
 import VietQrDetails from '../../components/VietQrDetails'
 import ParkingFeeBreakdown from '../../components/ParkingFeeBreakdown'
 import ParkingExtensionQueue from '../../components/ParkingExtensionQueue'
+
+function useSlashFocus(inputRef) {
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+      const active = document.activeElement
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return
+      event.preventDefault()
+      inputRef.current?.focus()
+      inputRef.current?.select?.()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [inputRef])
+}
 
 function GateHeader({ outbound = false }) {
   return <div className="portal-hero gate-hero">
@@ -44,7 +59,7 @@ function ArrivalQueue({ lots, arrivals, busy, onCheckIn }) {
       <h3>{lot.name}</h3>
       {groups.get(lot.id).length ? <ul className="reservation-list">{groups.get(lot.id).map((item) =>
         <li className="reservation-list-item" key={item.id}>
-          <div className="reservation-list-title"><strong>{item.plateNumber}</strong><span>Ô {item.code} · Lịch #{item.id}</span></div>
+          <div className="reservation-list-title"><span className="plate-badge">{item.plateNumber}</span><span>Ô {item.code} · Lịch #{item.id}</span></div>
           <div className="reservation-list-time"><span>Đến {dateTime(item.startUtc)}</span><span>Lấy xe {dateTime(item.endUtc)}</span></div>
           <div className="reservation-row-actions">
             <button type="button" className="button main-button" disabled={busy || !item.canCheckIn}
@@ -58,6 +73,8 @@ function ArrivalQueue({ lots, arrivals, busy, onCheckIn }) {
 
 export function StaffCheckInPage() {
   const { token } = useAuth()
+  const searchInputRef = useRef(null)
+  useSlashFocus(searchInputRef)
   const lots = useResource('/api/parking-lots/assigned', token)
   const spots = useResource('/api/parking-spots/operational', token)
   const arrivals = useResource('/api/reservations/arrivals', token, { refreshInterval: 15000 })
@@ -104,16 +121,16 @@ export function StaffCheckInPage() {
     {lots.data?.length === 0 && <Empty>Tài khoản chưa phụ trách bãi nào. Admin có thể phân công trong mục Nhân viên.</Empty>}
     {lots.data?.length > 0 && <>
     <ArrivalQueue lots={lots.data} arrivals={arrivals} busy={busy} onCheckIn={checkIn} />
-    <div className="two-column gate-grid"><section className="panel"><h2>Tra cứu biển số</h2><form onSubmit={search} className="gate-search"><Field label="Biển số xe"><input value={plate} onChange={(event) => {
+    <div className="two-column gate-grid"><section className="panel"><h2>Tra cứu biển số</h2><form onSubmit={search} className="gate-search"><Field label={<>Biển số xe <kbd className="kbd-hint" title="Nhấn / để tìm nhanh">/</kbd></>}><input ref={searchInputRef} value={plate} onChange={(event) => {
       setPlate(event.target.value); setSearched(false); setMatches([]); setReservations([])
       setVehicleId(''); setReservationId(''); setSpotId('')
     }} autoCapitalize="characters" minLength={2} disabled={busy} required placeholder="Ví dụ 43A-123.45" /></Field><button className="button main-button" disabled={busy}><Icon name="search" size={17} /> Tìm xe</button></form>
-      {matches.length > 0 && <div className="data-list">{matches.map((item) => <button type="button" aria-pressed={vehicleId === String(item.id)} className={`choice-row ${vehicleId === String(item.id) ? 'chosen' : ''}`} key={item.id} onClick={() => { setVehicleId(String(item.id)); setSpotId(''); setReservationId('') }}>{item.plateNumber} <span>{vehicleType(item.type)}</span></button>)}</div>}
+      {matches.length > 0 && <div className="data-list">{matches.map((item) => <button type="button" aria-pressed={vehicleId === String(item.id)} className={`choice-row ${vehicleId === String(item.id) ? 'chosen' : ''}`} key={item.id} onClick={() => { setVehicleId(String(item.id)); setSpotId(''); setReservationId('') }}><span className="plate-badge">{item.plateNumber}</span> <span>{vehicleType(item.type)}</span></button>)}</div>}
       {!busy && searched && matches.length === 0 && <Empty>Không tìm thấy xe. Kiểm tra lại biển số hoặc đề nghị khách đăng ký xe.</Empty>}
       {reservations.length > 0 && <p className="helper-text">Tìm thấy {reservations.length} lịch đặt còn hiệu lực cho biển số này.</p>}
     </section>
     <form className="panel" onSubmit={checkInFromForm}><h2>Xác nhận lượt gửi</h2>
-      <div className="gate-selected"><span>Xe được chọn</span><strong>{vehicle?.plateNumber || 'Chưa chọn xe'}</strong></div>
+      <div className="gate-selected"><span>Xe được chọn</span>{vehicle ? <span className="plate-badge">{vehicle.plateNumber}</span> : <strong>Chưa chọn xe</strong>}</div>
       <Field label="Bãi phụ trách"><select value={selectedLot?.id ?? ''} onChange={(event) => { setLotId(event.target.value); setSpotId(''); setReservationId('') }} required>
         {lots.data.length > 1 && <option value="">Chọn bãi xe</option>}
         {lots.data.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
@@ -129,6 +146,8 @@ export function StaffCheckOutPage() {
   const { token } = useAuth()
   const confirm = useConfirm()
   const toast = useToast()
+  const searchInputRef = useRef(null)
+  useSlashFocus(searchInputRef)
   const active = useResource('/api/parking-sessions/active', token, { refreshInterval: 15000 })
   const unpaid = useResource('/api/parking-sessions/unpaid', token, { refreshInterval: 8000, keepPrevious: true })
   const [error, setError] = useState('')
@@ -138,10 +157,16 @@ export function StaffCheckOutPage() {
   const [transaction, setTransaction] = useState('')
   const [received, setReceived] = useState('')
   const [query, setQuery] = useState('')
+  const [payFilter, setPayFilter] = useState('all')
   const plateQuery = query.replace(/[^a-z0-9]/gi, '').toUpperCase()
   const matchingPlate = (item) => item.plateNumber.replace(/[^a-z0-9]/gi, '').toUpperCase().includes(plateQuery)
   const activeMatches = (active.data || []).filter(matchingPlate)
   const unpaidMatches = (unpaid.data || []).filter(matchingPlate)
+  const qrPendingCount = unpaidMatches.filter((item) => item.bankTransferRequestedAtUtc).length
+  const cashReadyCount = unpaidMatches.length - qrPendingCount
+  const filteredUnpaid = unpaidMatches.filter((item) =>
+    payFilter === 'qr' ? Boolean(item.bankTransferRequestedAtUtc) :
+      payFilter === 'cash' ? !item.bankTransferRequestedAtUtc : true)
 
   async function checkOut(id) {
     setBusyId(id); setError(''); setMessage('')
@@ -194,7 +219,7 @@ export function StaffCheckOutPage() {
     <GateHeader outbound />
     <Notice error={error || active.error || unpaid.error} success={message} />
     <div className="panel gate-queue-toolbar">
-      <Field label="Lọc theo biển số"><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập biển số xe" /></Field>
+      <Field label={<>Lọc theo biển số <kbd className="kbd-hint" title="Nhấn / để tìm nhanh">/</kbd></>}><input ref={searchInputRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập biển số xe" /></Field>
       <div className="payment-actions">
         <a className="button light-button" href="#unpaid-sessions">Chờ thanh toán ({unpaidMatches.length})</a>
         <button className="button light-button" type="button" disabled={active.loading || unpaid.loading} onClick={() => { active.refresh(); unpaid.refresh() }}>Cập nhật danh sách</button>
@@ -204,17 +229,22 @@ export function StaffCheckOutPage() {
       <div className="panel-head"><h2>Xe đang trong bãi</h2><span className="gate-count">{active.data?.length ?? '—'} xe</span></div>
       {active.loading ? <Loading /> : active.error ? null : !activeMatches.length ? <Empty>{plateQuery ? 'Không có xe phù hợp.' : 'Hiện không có xe đang gửi.'}</Empty> :
         <div className="data-list">{activeMatches.map((item) => <div className="data-item" key={item.id}>
-          <div><strong>{item.plateNumber} · Ô {item.code}</strong><span>{item.lotName} · Vào bãi {dateTime(item.checkInUtc)} · Lượt #{item.id}</span>
+          <div><strong className="plate-line"><span className="plate-badge">{item.plateNumber}</span><span>· Ô {item.code}</span></strong><span>{item.lotName} · Vào bãi {dateTime(item.checkInUtc)} · Lượt #{item.id}</span>
             {item.scheduledEndUtc && <span>Dự kiến lấy xe {dateTime(item.scheduledEndUtc)}</span>}</div>
           <button className="button main-button" disabled={busyId != null} onClick={() => checkOut(item.id)}>Ghi nhận xe ra</button>
         </div>)}</div>}
     </section>
     <section id="unpaid-sessions" className="panel gate-queue section-gap">
       <div className="panel-head"><h2>Chờ thanh toán</h2><span className="gate-count">{unpaid.data?.length ?? '—'} lượt</span></div>
-      {unpaid.loading && !unpaid.data ? <Loading /> : unpaid.error ? null : !unpaidMatches.length ? <Empty>{plateQuery ? 'Không có lượt phù hợp.' : 'Không có lượt gửi chờ thanh toán.'}</Empty> :
-        <div className="data-list">{unpaidMatches.map((item) => <article className="unpaid-item" key={item.id}>
+      {unpaidMatches.length > 0 && <div className="queue-filters" role="group" aria-label="Lọc trạng thái thanh toán">
+        <button type="button" className="queue-filter-chip" aria-pressed={payFilter === 'all'} onClick={() => setPayFilter('all')}>Tất cả ({unpaidMatches.length})</button>
+        <button type="button" className={`queue-filter-chip${qrPendingCount > 0 ? ' has-alert' : ''}`} aria-pressed={payFilter === 'qr'} onClick={() => setPayFilter('qr')}>Chờ đối soát QR ({qrPendingCount})</button>
+        <button type="button" className="queue-filter-chip" aria-pressed={payFilter === 'cash'} onClick={() => setPayFilter('cash')}>Thu tiền mặt ({cashReadyCount})</button>
+      </div>}
+      {unpaid.loading && !unpaid.data ? <Loading /> : unpaid.error ? null : !filteredUnpaid.length ? <Empty>{payFilter !== 'all' ? 'Không có lượt phù hợp với bộ lọc.' : plateQuery ? 'Không có lượt phù hợp.' : 'Không có lượt gửi chờ thanh toán.'}</Empty> :
+        <div className="data-list">{filteredUnpaid.map((item) => <article className="unpaid-item" key={item.id}>
           <div className="data-item">
-            <div><strong>{item.plateNumber} · {money(item.amountDue)} còn phải thu</strong>{item.depositApplied > 0 && <span>Tổng phí {money(item.fee)} · Đã trừ cọc {money(item.depositApplied)}</span>}<span>{item.lotName} · Ra bãi {dateTime(item.checkOutUtc)} · Gửi {parkingDuration(Date.parse(item.checkOutUtc) - Date.parse(item.checkInUtc))} · Lượt #{item.id}</span><ParkingFeeBreakdown charge={item} /></div>
+            <div><strong className="plate-line"><span className="plate-badge">{item.plateNumber}</span><span>· {money(item.amountDue)} còn phải thu</span></strong>{item.depositApplied > 0 && <span>Tổng phí {money(item.fee)} · Đã trừ cọc {money(item.depositApplied)}</span>}<span>{item.lotName} · Ra bãi {dateTime(item.checkOutUtc)} · Gửi {parkingDuration(Date.parse(item.checkOutUtc) - Date.parse(item.checkInUtc))} · Lượt #{item.id}</span><ParkingFeeBreakdown charge={item} /></div>
             <div>
               {item.bankTransferRequestedAtUtc && <span className="pill pill-amber">Chờ đối soát chuyển khoản</span>}
               <div className="payment-actions">

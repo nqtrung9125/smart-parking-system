@@ -1,18 +1,18 @@
 :root {
   font-family: 'Segoe UI', Arial, sans-serif;
-  color: #152840;
-  background: #f5f7fa;
+  color: var(--ink-primary, #0f242e);
+  background: var(--surface-canvas, #f4f7f6);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; }
+html { scroll-behavior: smooth; background: var(--surface-canvas, #f4f7f6); }
+body { margin: 0; min-width: 320px; background: var(--surface-canvas, #f4f7f6); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
 ::selection { background: #f6cf75; color: #173348; }
 :focus-visible { outline: 3px solid #e5aa38; outline-offset: 3px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

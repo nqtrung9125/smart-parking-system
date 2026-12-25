@@ -24,7 +24,7 @@
   --site-rail-text: #d9eee8;
   --site-gutter: clamp(16px, 3.2vw, 42px);
 }
-.workspace-shell.public-shell { display: flex; flex-direction: column; background: #f1f6f5; }
+.workspace-shell.public-shell { display: flex; flex-direction: column; background: var(--portal-background); }
 .site-top, .site-bottom { color: var(--site-rail-text); background: var(--site-rail); }
 .site-shell { width: min(1190px, calc(100% - 2 * var(--site-gutter))); margin-inline: auto; }
 .site-top .site-shell {
@@ -86,21 +86,33 @@
 .footer-intro p { max-width: 255px; margin: 10px 0 0; font-size: 13px; line-height: 1.5; }
 .site-bottom-meta { border-top: 1px solid #ffffff30; padding: 14px 0; text-align: right; }
 
-.public-shell .eyebrow { color: #09634f; }
-.public-shell .panel, .public-shell .stat-box { background: #fff; }
-.public-shell .main-button { background: #09634f; }
-.public-shell .main-button:hover:not(:disabled) { background: #0b5243; }
+.public-shell .eyebrow { color: var(--portal-accent); }
+.public-shell .panel, .public-shell .stat-box { background: var(--surface-card); }
+.public-shell .main-button { background: var(--portal-accent); color: var(--portal-on-accent); }
+.public-shell .main-button:hover:not(:disabled) { background: color-mix(in srgb, var(--portal-accent), black 12%); }
 .forecast-panel .forecast-day { grid-template-columns: repeat(7,minmax(63px,1fr)); }.forecast-panel .forecast-week { grid-template-columns: repeat(4,minmax(78px,1fr)); }
-.forecast-summary { display: grid; gap: 5px; border-radius: 9px; padding: 9px 12px; background: #ecf7f6; margin-bottom: 5px; font-size: 12px; color: #315364; }
-.forecast-column small { color: #516479; white-space: nowrap; }.forecast-track span { background: linear-gradient(#54b6ae,#20877f); }.forecast-high .forecast-track span { background: linear-gradient(#148e82,#126070); }
+.forecast-summary { display: grid; gap: 5px; border-radius: 9px; padding: 9px 12px; background: var(--surface-elevated); border: 1px solid var(--border-hairline); margin-bottom: 5px; font-size: 12px; color: var(--ink-muted); }
+.forecast-column small { color: var(--ink-muted); white-space: nowrap; }.forecast-track span { background: linear-gradient(#54b6ae,#20877f); }.forecast-high .forecast-track span { background: linear-gradient(#148e82,#126070); }
 .detail-map .detail-spot { position: relative; }.detail-map .detail-spot[aria-pressed=true] { outline: none; }.detail-map .detail-spot:focus-visible { outline: 2px solid #f2fbff; outline-offset: 2px; }.tile-vehicle { position: absolute; top: 10px; right: 8px; fill: none; stroke: currentColor; stroke-width: 1.9; color: #8dffe1; }
-.map-marker-note { display: block; margin-top: 4px; color: #1a6861; }
+.map-marker-note { display: block; margin-top: 4px; color: var(--portal-accent); }
 
 @media (max-width: 760px) {
-  .site-top .site-shell { flex-wrap: wrap; padding-block: 10px 7px; gap: 7px 12px; }
-  .site-nav { width: 100%; order: 3; }
-  .site-nav a { min-height: 35px; font-size: 13px; }
-  .site-account { margin-left: auto; }
+  .site-top .site-shell { flex-wrap: nowrap; width: 100%; padding: 8px 12px; gap: 6px; min-height: 56px; }
+  .site-top .parking-brand { gap: 6px; font-size: 14.5px; letter-spacing: -0.04em; }
+  .site-top .parking-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 17px; }
+  .site-top .mobile-menu > summary { padding: 6px 8px; font-size: 12px; }
+  .site-top .assistant-header-action { display: none; }
+  .site-top .theme-toggle { min-width: 32px; min-height: 32px; }
+  .site-top .site-login { min-height: 32px; padding: 6px 9px; font-size: 12px; gap: 3px; }
+  .site-top .account-link { padding: 3px 6px 3px 3px; gap: 5px; }
+  .site-top .account-avatar { width: 28px; height: 28px; font-size: 12px; }
+  .site-top .account-link-copy { max-width: 72px; }
+  .site-account { margin-left: auto; gap: 6px; }
+}
+@media (max-width: 420px) {
+  .site-top .parking-brand > span:last-child { font-size: 13.5px; }
+  .site-top .site-login span[aria-hidden="true"] { display: none; }
+  .site-top .site-shell { padding-inline: 10px; gap: 5px; }
 }
 @media (max-width: 570px) {
   .site-bottom-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }

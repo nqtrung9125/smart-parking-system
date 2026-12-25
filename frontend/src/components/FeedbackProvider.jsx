@@ -196,9 +196,9 @@ export function FeedbackProvider({ children }) {
           </div>
         </form>}
       </dialog>
-      <p className="sr-only">Thông báo hệ thống</p>
-      <div ref={liveRef} className="sr-only" aria-live="polite" />
       <div className="toast-region" role="region" aria-label="Thông báo">
+        <p className="sr-only">Thông báo hệ thống</p>
+        <div ref={liveRef} className="sr-only" aria-live="polite" />
         {toasts.map((item) => <ToastItem key={item.id} item={item} onDismiss={dismissToast} />)}
       </div>
     </ToastContext.Provider>

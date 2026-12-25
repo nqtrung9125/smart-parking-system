@@ -29,7 +29,7 @@ function ReservationHistory({ reservations, cancel, busy }) {
         {reservations.data.map((item) => <li key={item.id} className="reservation-list-item">
           <div className="reservation-list-title">
             <strong>{item.lotName} · Ô {item.spotCode}</strong>
-            <span>#{item.id} · {item.plateNumber}</span>
+            <span className="reservation-meta-line"><span className="plate-badge">{item.plateNumber}</span><span>#{item.id}</span></span>
           </div>
           <div className="reservation-list-time">
             <span>Đến <strong>{dateTime(item.startUtc)}</strong></span>
@@ -152,6 +152,32 @@ export default function ReservationsPage() {
     } finally { setBusy(false) }
   }
 
+  const step1Done = Boolean(selectedVehicle && selectedLot)
+  const step2Done = Boolean(durationValid && chosenSpot?.status === 'Available')
+  const step3Ready = Boolean(estimate.data && pricing.data && wallet.data && wallet.data.balance >= estimate.data.depositAmount)
+  const blockReason = !vehicles.loading && !vehicles.data?.length
+    ? 'Cần đăng ký ít nhất 1 xe ở mục Xe của tôi trước khi đặt chỗ.'
+    : !selectedVehicle
+      ? 'Chọn xe của bạn để tiếp tục.'
+      : !selectedLot
+        ? 'Chọn bãi xe bạn muốn đặt.'
+        : !durationValid
+          ? 'Chọn khung giờ đến và giờ lấy xe hợp lệ (tối đa 30 ngày).'
+          : chosenSpot?.status !== 'Available'
+            ? 'Chọn 1 ô đỗ còn trống trên sơ đồ hoặc danh sách ô.'
+            : !estimate.data || !pricing.data
+              ? 'Đang tính dự kiến chi phí và tiền cọc…'
+              : !wallet.data
+                ? 'Đang kiểm tra số dư ví…'
+                : wallet.data.balance < estimate.data.depositAmount
+                  ? 'Số dư ví chưa đủ tiền cọc — nhấn Nạp thêm ở trên.'
+                  : ''
+  const bookingSteps = [
+    ['1', 'teal', step1Done, !step1Done, 'Chọn xe & bãi', step1Done ? `${selectedVehicle.plateNumber} · ${selectedLot.name}` : 'Chọn biển số và bãi muốn gửi'],
+    ['2', 'sky', step2Done, step1Done && !step2Done, 'Chọn giờ & ô đỗ', step2Done ? `Ô ${chosenSpot.code} · ${parkingDuration(duration)}` : 'Chọn khung giờ và ô còn trống'],
+    ['3', 'amber', step1Done && step2Done && step3Ready, step1Done && step2Done && !step3Ready, 'Xác nhận đặt cọc', step3Ready ? `Sẵn sàng cọc ${money(estimate.data.depositAmount)}` : 'Kiểm tra cọc & số dư ví'],
+  ]
+
   return <main className="page-wrap reservations-page">
     <section className="portal-hero reservation-hero">
       <div className="portal-hero-copy">
@@ -161,6 +187,14 @@ export default function ReservationsPage() {
       <a href="#my-reservations" className="button portal-hero-action"><Icon name="clock" size={17} /> Đặt chỗ của tôi</a>
     </section>
     <Notice error={error || vehicles.error || lots.error || pricing.error || estimate.error || wallet.error} success={message} />
+    <ol className="booking-stepper" aria-label="Tiến trình đặt chỗ">
+      {bookingSteps.map(([num, tone, done, current, label, note]) => (
+        <li key={num} className={`booking-step tone-${tone}${done ? ' is-done' : ''}${current ? ' is-current' : ''}`}>
+          <span className="step-badge" aria-hidden="true">{done ? '✓' : num}</span>
+          <div><strong>{label}</strong><small>{note}</small></div>
+        </li>
+      ))}
+    </ol>
     <form className="booking-workbench" onSubmit={create}>
       <section className="panel booking-form booking-controls">
         <h2>Xe, bãi và giờ gửi</h2>
@@ -219,6 +253,7 @@ export default function ReservationsPage() {
           {wallet.data && wallet.data.balance < estimate.data.depositAmount &&
             <Link to="/wallet">Nạp thêm {money(estimate.data.depositAmount - wallet.data.balance)} để đặt chỗ →</Link>}
         </section>}
+        {!busy && blockReason && <p className="submit-hint" role="status">{blockReason}</p>}
         <button className="button main-button" disabled={busy || !wallet.data || wallet.data.balance < estimate.data?.depositAmount || !selectedVehicle || chosenSpot?.status !== 'Available' || !estimate.data || !pricing.data}>
           {busy ? 'Đang xử lý…' : 'Đặt cọc và xác nhận'}
         </button>

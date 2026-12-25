@@ -13,9 +13,9 @@ const CityLotMap = lazy(() => import('./components/CityLotMap'))
 const spotFilters = [[0, 'Tất cả'], [2, 'Ô tô'], [1, 'Xe máy']]
 
 const guide = [
-  ['search', 'Chọn bãi', 'Tìm theo tên, địa chỉ hoặc loại xe.'],
-  ['map', 'Xem sơ đồ', 'Kiểm tra trạng thái từng vị trí đỗ trước khi đến.'],
-  ['clock', 'Đặt chỗ', 'Chọn xe, vị trí và khung giờ bạn dự kiến gửi.'],
+  ['01', 'teal', 'search', 'Chọn bãi', 'Tìm theo tên, địa chỉ hoặc loại xe.'],
+  ['02', 'sky', 'map', 'Xem sơ đồ', 'Kiểm tra trạng thái từng vị trí đỗ trước khi đến.'],
+  ['03', 'amber', 'clock', 'Đặt chỗ', 'Chọn xe, vị trí và khung giờ bạn dự kiến gửi.'],
 ]
 
 const operatorLinks = {
@@ -118,16 +118,39 @@ function HomeHero({ operation, area, lots, busy, error, retry }) {
   </section>
 }
 
-function LotCard({ lot, activeCount }) {
-  return <article className="directory-card">
+function LotCard({ lot, activeCount, vacantCount, carCount, motoCount, tone, operation }) {
+  const pct = activeCount ? Math.round((vacantCount / activeCount) * 100) : 0
+  return <article className={'directory-card tone-' + tone}>
     <div className="directory-card-top">
-      <span className="metric-icon"><Icon name="car" /></span>
-      <span className="directory-chip">{activeCount} ô đang hoạt động</span>
+      <div className="lot-vehicle-tags">
+        {carCount > 0 && <span className="vtag vtag-car">Ô tô</span>}
+        {motoCount > 0 && <span className="vtag vtag-moto">Xe máy</span>}
+        {!carCount && !motoCount && <span className="metric-icon"><Icon name="car" /></span>}
+      </div>
+      <span className={'directory-chip status-' + tone}>
+        <i className="status-dot" aria-hidden="true" />
+        {activeCount ? `Trống ${vacantCount}/${activeCount} ô` : 'Chưa có ô'}
+      </span>
     </div>
     <h3>{lot.name}</h3>
     <p><Icon name="pin" size={16} /> {lot.address}</p>
-    <div className="lot-actions"><a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([lot.name, lot.address].filter(Boolean).join(', '))} target="_blank" rel="noreferrer" aria-label={'Chỉ đường đến ' + lot.name}>Chỉ đường ↗</a>
-    <Link to={'/lots/' + lot.id} aria-label={'Xem sơ đồ ' + lot.name}>Xem sơ đồ <Icon name="arrow" size={17} /></Link></div>
+    <div className="lot-capacity">
+      <div className="lot-capacity-meta">
+        <span>{!activeCount ? 'Chưa mở ô đỗ' : vacantCount === 0 ? 'Đã kín chỗ' : `Còn trống ${pct}%`}</span>
+        <span>{activeCount} ô hoạt động</span>
+      </div>
+      <div className="lot-capacity-track" aria-hidden="true">
+        <span className={'lot-capacity-fill fill-' + tone} style={{ width: `${activeCount ? pct : 0}%` }} />
+      </div>
+    </div>
+    <div className="lot-actions">
+      <a className="lot-dir-link" href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([lot.name, lot.address].filter(Boolean).join(', '))} target="_blank" rel="noreferrer" aria-label={'Chỉ đường đến ' + lot.name}>Chỉ đường ↗</a>
+      {operation ? <Link className="lot-map-cta" to={'/lots/' + lot.id} aria-label={'Xem sơ đồ ' + lot.name}>Xem sơ đồ <Icon name="arrow" size={16} /></Link> :
+        <div className="lot-cta-group">
+          <Link className="lot-map-secondary" to={'/lots/' + lot.id} aria-label={'Xem sơ đồ ' + lot.name}>Sơ đồ</Link>
+          <Link className="lot-book-cta" to={'/reservations?lot=' + lot.id} aria-label={'Đặt chỗ tại ' + lot.name}>Đặt chỗ <Icon name="arrow" size={14} /></Link>
+        </div>}
+    </div>
   </article>
 }
 
@@ -140,6 +163,7 @@ export default function App() {
   const spots = useResource(staff ? '/api/parking-spots/operational' : '/api/parking-spots', staff ? token : undefined)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(0)
+  const [onlyVacant, setOnlyVacant] = useState(false)
   const lotRows = lots.data || []
   const allSpots = spots.data || []
   const activeSpotsByLot = new Map()
@@ -156,10 +180,15 @@ export default function App() {
   const term = query.trim().toLocaleLowerCase('vi')
   const results = lotRows.filter((lot) =>
     [lot.name, lot.address].some((value) => value.toLocaleLowerCase('vi').includes(term)) &&
-    (!filter || activeSpotsByLot.get(lot.id)?.some((spot) => spot.type === filter)))
+    (!filter || activeSpotsByLot.get(lot.id)?.some((spot) => spot.type === filter)) &&
+    (!onlyVacant || (activeSpotsByLot.get(lot.id)?.some((spot) => !spot.isOccupied) ?? false)))
   const error = lots.error || spots.error
   const busy = lots.loading || spots.loading
-  const metrics = [['pin', lotRows.length, 'Bãi xe'], ['grid', allSpots.length, 'Ô đỗ'], ['car', activeCount, 'Ô đang hoạt động']]
+  const metrics = [
+    ['sky', 'pin', lotRows.length, 'Bãi xe'],
+    ['amber', 'grid', allSpots.length, 'Ô đỗ'],
+    ['emerald', 'car', activeCount, 'Ô đang hoạt động'],
+  ]
 
   function refreshDirectory() {
     lots.refresh()
@@ -169,7 +198,7 @@ export default function App() {
   return <main className="page-wrap home-page">
     <HomeHero operation={operation} area={area} lots={lotRows} busy={lots.loading} error={lots.error} retry={lots.refresh} />
     <dl className="landing-metrics" aria-label="Tổng quan hệ thống">
-      {metrics.map(([icon, value, label]) => <div key={label}>
+      {metrics.map(([tone, icon, value, label]) => <div key={label} className={'metric-card metric-' + tone}>
         <span className="metric-icon"><Icon name={icon} size={18} /></span>
         <dt>{label}</dt>
         <dd>{busy || error ? '—' : value}</dd>
@@ -193,20 +222,39 @@ export default function App() {
         <div className="directory-filters" role="group" aria-label="Loại xe">
           {spotFilters.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
         </div>
+        <button type="button" className="vacant-toggle" aria-pressed={onlyVacant} onClick={() => setOnlyVacant((value) => !value)}>
+          <i className="status-dot" aria-hidden="true" />Chỉ xem bãi còn trống
+        </button>
+        {!busy && !error && <span className="directory-count" aria-live="polite">Hiển thị {results.length}/{lotRows.length} bãi</span>}
       </div>
       {busy && <div className="directory-state" role="status">Đang tải bãi xe…</div>}
       {!busy && error && <div className="directory-state" role="status">Chưa tải được danh sách bãi. Hãy thử cập nhật lại.</div>}
       {!busy && !error && (results.length ? <div className="directory-cards">
-        {results.map((lot) => <LotCard key={lot.id} lot={lot} activeCount={activeSpotsByLot.get(lot.id)?.length ?? 0} />)}
+        {results.map((lot) => {
+          const lotSpots = activeSpotsByLot.get(lot.id) || []
+          const lotActive = lotSpots.length
+          const vacantCount = lotSpots.filter((spot) => !spot.isOccupied).length
+          const carCount = lotSpots.filter((spot) => spot.type === 2).length
+          const motoCount = lotSpots.filter((spot) => spot.type === 1).length
+          const tone = lotActive === 0 || vacantCount === 0 ? 'bad' : (vacantCount <= 3 || vacantCount / lotActive < 0.5) ? 'warn' : 'ok'
+          return <LotCard key={lot.id} lot={lot} activeCount={lotActive} vacantCount={vacantCount} carCount={carCount} motoCount={motoCount} tone={tone} operation={Boolean(operation)} />
+        })}
       </div> : <div className="directory-state" role="status">{lotRows.length ? 'Không tìm thấy bãi xe phù hợp.' : staff ? 'Tài khoản chưa được phân công bãi.' : 'Chưa có bãi xe nào.'}</div>)}
     </section>
 
     {!operation && <section className="landing-guide" id="guide" aria-labelledby="guide-title">
-      <h2 id="guide-title">Cách đặt chỗ</h2>
+      <div className="guide-header">
+        <span className="guide-kicker">3 bước nhanh</span>
+        <h2 id="guide-title">Cách đặt chỗ</h2>
+      </div>
       <ol className="guide-steps">
-        {guide.map(([icon, title, body]) => <li key={title}>
-          <span className="metric-icon"><Icon name={icon} size={18} /></span>
-          <div><h3>{title}</h3><p>{body}</p></div>
+        {guide.map(([num, tone, icon, title, body]) => <li key={title} className={'guide-step step-' + tone}>
+          <div className="step-head">
+            <span className="metric-icon"><Icon name={icon} size={18} /></span>
+            <span className="step-num" aria-hidden="true">{num}</span>
+          </div>
+          <h3>{title}</h3>
+          <p>{body}</p>
         </li>)}
       </ol>
     </section>}

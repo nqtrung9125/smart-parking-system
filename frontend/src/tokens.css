@@ -4,26 +4,44 @@
   --font-sans: 'Be Vietnam Pro', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  --surface-canvas: light-dark(#eff6f6, #0d151b);
-  --surface-card: light-dark(#ffffff, #141f27);
-  --surface-elevated: light-dark(#f8fbfb, #1a2832);
-  --surface-subtle: light-dark(#e6f1f0, #1d2d37);
+  --surface-canvas: light-dark(#f4f7f6, #090f13);
+  --surface-card: light-dark(#ffffff, #131e26);
+  --surface-elevated: light-dark(#edf4f2, #1a2933);
+  --surface-subtle: light-dark(#e2eeeb, #213440);
+  --surface-band: light-dark(#eaf2f3, #0e171e);
+  --card-top-highlight: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.08));
 
-  --ink-primary: light-dark(#122833, #edf4f7);
-  --ink-muted: light-dark(#445e67, #9db2bc);
+  --accent-teal: light-dark(#087163, #2dd4bf);
+  --accent-teal-bg: light-dark(#ddf3ec, #10322e);
+  --accent-sky: light-dark(#0284c7, #38bdf8);
+  --accent-sky-bg: light-dark(#e0f2fe, #0d2b40);
+  --accent-amber: light-dark(#d97706, #fbbf24);
+  --accent-amber-bg: light-dark(#fef3c7, #38280b);
+  --accent-indigo: light-dark(#4338ca, #818cf8);
+  --accent-indigo-bg: light-dark(#e0e7ff, #1f2147);
+  --accent-rose: light-dark(#e11d48, #fb7185);
+  --accent-rose-bg: light-dark(#ffe4e6, #3b1420);
 
-  --border-hairline: light-dark(#d0e1e1, #263945);
-  --border-strong: light-dark(#aac4c4, #375161);
+  --ink-primary: light-dark(#0f242e, #edf4f7);
+  --ink-muted: light-dark(#4a626d, #95acb7);
 
-  --shadow-color-sm: light-dark(rgba(16, 45, 62, 0.06), rgba(0, 0, 0, 0.45));
-  --shadow-color-lg: light-dark(rgba(16, 45, 62, 0.24), rgba(0, 0, 0, 0.72));
+  --border-hairline: light-dark(#d5e2df, #243642);
+  --border-strong: light-dark(#a9c0bc, #364f5e);
 
-  --status-ok-bg: light-dark(#daf4e7, #0e3528);
-  --status-ok-ink: light-dark(#0a5c44, #6ee7b7);
-  --status-warn-bg: light-dark(#fef1d6, #3d2c0b);
-  --status-warn-ink: light-dark(#874f08, #fcd34d);
-  --status-bad-bg: light-dark(#fde5e5, #3f181a);
-  --status-bad-ink: light-dark(#9f2226, #fca5a5);
+  --shadow-color-sm: light-dark(rgba(15, 36, 46, 0.06), rgba(0, 0, 0, 0.45));
+  --shadow-color-lg: light-dark(rgba(15, 36, 46, 0.24), rgba(0, 0, 0, 0.72));
+
+  --auth-intro-start: light-dark(#dcf4ec, #102b36);
+  --auth-intro-end: light-dark(#e6eff9, #162234);
+
+  --status-ok-bg: light-dark(#dcfce7, #0d3326);
+  --status-ok-ink: light-dark(#0e7c5c, #34d399);
+  --status-warn-bg: light-dark(#fef3c7, #38280b);
+  --status-warn-ink: light-dark(#b45309, #fbbf24);
+  --status-bad-bg: light-dark(#fee2e2, #3b1618);
+  --status-bad-ink: light-dark(#b91c1c, #f87171);
+  --status-neutral-bg: light-dark(#e2e8f0, #1e293b);
+  --status-neutral-ink: light-dark(#475569, #94a3b8);
 
   font-family: var(--font-sans);
   color: var(--ink-primary);
@@ -54,34 +72,43 @@ body {
 .workspace-shell.public-shell,
 .workspace-shell.portal-customer {
   --portal-background: var(--surface-canvas);
+  --portal-surface: var(--surface-card);
   --portal-ink: var(--ink-primary);
   --portal-muted: var(--ink-muted);
   --portal-border: var(--border-hairline);
   --portal-accent: light-dark(#087163, #2dd4bf);
-  --portal-tint: light-dark(#d9f2e8, #12332f);
-  --portal-rail: #102d3e;
+  --portal-on-accent: light-dark(#ffffff, #06201c);
+  --portal-tint: light-dark(#ddf3ec, #10322e);
+  --portal-rail: light-dark(#0e2936, #0a1a24);
+  --portal-rail-text: #d9eee8;
   --portal-rail-current: #bcf5d4;
 }
 
 .workspace-shell.portal-admin {
   --portal-background: light-dark(#f0f2fb, #0e101c);
+  --portal-surface: var(--surface-card);
   --portal-ink: light-dark(#181c36, #eef0fb);
   --portal-muted: light-dark(#4e5473, #a3a9c9);
   --portal-border: light-dark(#d8ddf0, #2a2f4a);
-  --portal-accent: light-dark(#434699, #818cf8);
-  --portal-tint: light-dark(#e3e7fb, #222645);
-  --portal-rail: #202750;
+  --portal-accent: light-dark(#4338ca, #818cf8);
+  --portal-on-accent: light-dark(#ffffff, #121036);
+  --portal-tint: light-dark(#e0e7ff, #1f2147);
+  --portal-rail: light-dark(#1e1b4b, #141530);
+  --portal-rail-text: #dde2f6;
   --portal-rail-current: #dfe5ff;
 }
 
 .workspace-shell.portal-staff {
   --portal-background: light-dark(#f6f4ef, #141310);
+  --portal-surface: var(--surface-card);
   --portal-ink: light-dark(#24201a, #f5f2eb);
   --portal-muted: light-dark(#5f584c, #b7af9f);
   --portal-border: light-dark(#dfd8cb, #363026);
-  --portal-accent: light-dark(#7e4d16, #f59e0b);
-  --portal-tint: light-dark(#f8ebd2, #382813);
-  --portal-rail: #263244;
+  --portal-accent: light-dark(#b45309, #fbbf24);
+  --portal-on-accent: light-dark(#ffffff, #231704);
+  --portal-tint: light-dark(#fef3c7, #33250e);
+  --portal-rail: light-dark(#1f2937, #161b24);
+  --portal-rail-text: #dce1e6;
   --portal-rail-current: #fce2aa;
 }
 
@@ -127,7 +154,7 @@ body {
 
 .workspace-shell .main-button {
   background-color: var(--portal-accent);
-  color: light-dark(#ffffff, #0a1418);
+  color: var(--portal-on-accent);
   border-color: transparent;
 }
 
@@ -570,7 +597,7 @@ dialog::backdrop {
 
 .hero-pill-group button[aria-pressed="true"] {
   background: var(--portal-accent);
-  color: light-dark(#ffffff, #0a1418);
+  color: var(--portal-on-accent);
 }
 
 .hero-quick-submit {
@@ -579,10 +606,33 @@ dialog::backdrop {
   border: 0;
   border-radius: 999px;
   background: var(--portal-accent);
-  color: light-dark(#ffffff, #0a1418);
+  color: var(--portal-on-accent);
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .hero-quick-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hero-quick-select {
+    width: 100%;
+    flex: none;
+  }
+  .hero-quick-submit {
+    width: 100%;
+    order: 3;
+  }
+  .hero-pill-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hero-pill-group button {
+    flex: 1 1 0;
+    text-align: center;
+  }
 }
 
 .live-dot-badge {
@@ -771,4 +821,37 @@ dialog::backdrop {
     background: var(--portal-tint);
     color: var(--portal-accent);
   }
+}
+
+/* Shared license-plate badge and keyboard shortcut hint */
+.plate-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.kbd-hint {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }

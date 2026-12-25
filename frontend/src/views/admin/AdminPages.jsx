@@ -15,10 +15,10 @@ export function AdminDashboardPage() {
   const data = summary.data
   const utilization = data?.activeSpots ? Math.min(100, Math.round(data.occupiedSpots / data.activeSpots * 100)) : 0
   const stats = [
-    ['pin', 'Bãi xe', data?.lots],
-    ['grid', 'Chỗ đang hoạt động', data && data.activeSpots + '/' + data.totalSpots],
-    ['car', 'Xe trong bãi', data?.occupiedSpots],
-    ['clock', 'Lịch đặt còn hiệu lực', data?.activeReservations],
+    ['indigo', 'pin', 'Bãi xe', data?.lots],
+    ['emerald', 'grid', 'Chỗ đang hoạt động', data && data.activeSpots + '/' + data.totalSpots],
+    ['amber', 'car', 'Xe trong bãi', data?.occupiedSpots],
+    ['sky', 'clock', 'Lịch đặt còn hiệu lực', data?.activeReservations],
   ]
 
   return <main className="page-wrap admin-home">
@@ -26,8 +26,8 @@ export function AdminDashboardPage() {
       actions={<button type="button" className="button light-button" onClick={summary.refresh} disabled={summary.loading}>Cập nhật số liệu</button>} />
     <Notice error={summary.error} />
     {summary.loading ? <Loading /> : data && <>
-      <dl className="portal-kpis">{stats.map(([icon, label, value]) =>
-        <div className="portal-card portal-kpi" key={label}>
+      <dl className="portal-kpis">{stats.map(([tone, icon, label, value]) =>
+        <div className={'portal-card portal-kpi tone-' + tone} key={label}>
           <span className="portal-icon" aria-hidden="true"><Icon name={icon} /></span>
           <dt>{label}</dt><dd>{value}</dd>
         </div>
@@ -146,21 +146,47 @@ export function AdminManagePage() {
     staff: ['Quản lý nhân viên', 'Cấp quyền vận hành và phân công bãi để nhân viên quản lý lịch xe.'],
   }
 
+  const activeSpotCount = spots.data ? spots.data.filter((spot) => spot.isActive).length : null
+  const unassignedStaffCount = staff.data ? staff.data.filter((person) => !person.parkingLotIds?.length).length : null
+  const manageKpis = [
+    ['indigo', 'pin', 'Bãi xe', lots.data ? lots.data.length : '—'],
+    ['emerald', 'grid', 'Ô đang hoạt động', activeSpotCount ?? '—'],
+    ['sky', 'car', 'Tài khoản nhân viên', staff.data ? staff.data.length : '—'],
+    [unassignedStaffCount > 0 ? 'amber' : 'emerald', 'clock', 'Chưa phân công bãi', unassignedStaffCount ?? '—'],
+  ]
+
   return <main className="page-wrap admin-management"><PageHeader title={management[tab][0]} description={management[tab][1]} />
     <Notice error={error || lots.error || spots.error || staff.error} success={message} />
+    <dl className="portal-kpis admin-manage-kpis" aria-label="Tóm tắt quản lý">
+      {manageKpis.map(([tone, icon, label, value]) => <div className={'portal-card portal-kpi tone-' + tone} key={label}>
+        <span className="portal-icon" aria-hidden="true"><Icon name={icon} /></span>
+        <dt>{label}</dt><dd>{value}</dd>
+      </div>)}
+    </dl>
     <div className="admin-sections" role="group" aria-label="Nhóm quản lý">{[['lots','Bãi xe'],['spots','Chỗ đỗ'],['staff','Nhân viên']].map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setParams(key === 'lots' ? {} : { tab: key })}>{label}</button>)}</div>
-    {tab === 'lots' && <div className="two-column wide-left"><section className="panel"><h2>Danh sách bãi xe</h2>{lots.loading ? <Loading /> : !lots.data?.length ? <Empty>Chưa có bãi xe.</Empty> : <div className="data-list">{lots.data.map((lot) => <div className="data-item" key={lot.id}><div><strong>{lot.name}</strong><span>{lot.address}</span></div><div className="row-actions"><button className="text-button" onClick={() => editLot(lot)}>Sửa</button><button className="text-danger" onClick={() => deleteLot(lot)}>Xóa</button></div></div>)}</div>}</section><form className="panel" onSubmit={saveLot}><h2>{editingLotId ? 'Sửa bãi xe' : 'Thêm bãi xe'}</h2><Field label="Tên bãi xe"><input value={lotName} onChange={(e) => setLotName(e.target.value)} maxLength={120} required /></Field><Field label="Địa chỉ"><input value={lotAddress} onChange={(e) => setLotAddress(e.target.value)} maxLength={255} required /></Field><button className="button main-button" disabled={busy}>{editingLotId ? 'Lưu thay đổi' : 'Thêm bãi xe'}</button>{editingLotId && <button type="button" className="button light-button" onClick={() => { setEditingLotId(null); setLotName(''); setLotAddress('') }}>Hủy sửa</button>}</form></div>}
-    {tab === 'spots' && <div className="two-column wide-left"><section className="panel"><h2>Chỗ đỗ</h2>{spots.loading ? <Loading /> : !spots.data?.length ? <Empty>Chưa có chỗ đỗ.</Empty> : <div className="data-list">{spots.data.map((spot) => <div className="data-item" key={spot.id}><div><strong>{spot.code} · {vehicleType(spot.type)}</strong><span>{lots.data?.find((lot) => lot.id === spot.parkingLotId)?.name || `Bãi #${spot.parkingLotId}`} · {spot.isActive ? 'Đang hoạt động' : 'Tạm đóng'}</span></div><button className="text-button" disabled={busy} onClick={() => toggleSpot(spot)}>{spot.isActive ? 'Tạm đóng' : 'Mở lại'}</button></div>)}</div>}</section><form className="panel" onSubmit={addSpot}><h2>Thêm chỗ đỗ</h2><Field label="Bãi xe"><select value={spotLotId} onChange={(e) => setSpotLotId(e.target.value)} required><option value="">Chọn bãi xe</option>{lots.data?.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}</select></Field><Field label="Mã chỗ"><input value={spotCode} onChange={(e) => setSpotCode(e.target.value)} maxLength={20} placeholder="A01" required /></Field><Field label="Loại xe"><select value={spotType} onChange={(e) => setSpotType(e.target.value)}><option value="1">Xe máy</option><option value="2">Ô tô</option></select></Field><button className="button main-button" disabled={busy}>Thêm chỗ đỗ</button></form></div>}
+    {tab === 'lots' && <div className="two-column wide-left"><section className="panel"><h2>Danh sách bãi xe</h2>{lots.loading ? <Loading /> : !lots.data?.length ? <Empty>Chưa có bãi xe.</Empty> : <div className="data-list">{lots.data.map((lot) => <div className="data-item" key={lot.id}><div><strong>{lot.name}</strong><span>{lot.address}</span></div><div className="row-actions"><button type="button" className="action-pill" onClick={() => editLot(lot)}>Sửa</button><button type="button" className="action-pill action-pill-danger" onClick={() => deleteLot(lot)}>Xóa</button></div></div>)}</div>}</section><form className="panel" onSubmit={saveLot}><h2>{editingLotId ? 'Sửa bãi xe' : 'Thêm bãi xe'}</h2><Field label="Tên bãi xe"><input value={lotName} onChange={(e) => setLotName(e.target.value)} maxLength={120} required /></Field><Field label="Địa chỉ"><input value={lotAddress} onChange={(e) => setLotAddress(e.target.value)} maxLength={255} required /></Field><button className="button main-button" disabled={busy}>{editingLotId ? 'Lưu thay đổi' : 'Thêm bãi xe'}</button>{editingLotId && <button type="button" className="button light-button" onClick={() => { setEditingLotId(null); setLotName(''); setLotAddress('') }}>Hủy sửa</button>}</form></div>}
+    {tab === 'spots' && <div className="two-column wide-left"><section className="panel"><h2>Chỗ đỗ</h2>{spots.loading ? <Loading /> : !spots.data?.length ? <Empty>Chưa có chỗ đỗ.</Empty> : <div className="data-list">{spots.data.map((spot) => <div className="data-item" key={spot.id}><div><strong>{spot.code} · {vehicleType(spot.type)}</strong><span>{lots.data?.find((lot) => lot.id === spot.parkingLotId)?.name || `Bãi #${spot.parkingLotId}`} · {spot.isActive ? 'Đang hoạt động' : 'Tạm đóng'}</span></div><button type="button" className="action-pill" disabled={busy} onClick={() => toggleSpot(spot)}>{spot.isActive ? 'Tạm đóng' : 'Mở lại'}</button></div>)}</div>}</section><form className="panel" onSubmit={addSpot}><h2>Thêm chỗ đỗ</h2><Field label="Bãi xe"><select value={spotLotId} onChange={(e) => setSpotLotId(e.target.value)} required><option value="">Chọn bãi xe</option>{lots.data?.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}</select></Field><Field label="Mã chỗ"><input value={spotCode} onChange={(e) => setSpotCode(e.target.value)} maxLength={20} placeholder="A01" required /></Field><Field label="Loại xe"><select value={spotType} onChange={(e) => setSpotType(e.target.value)}><option value="1">Xe máy</option><option value="2">Ô tô</option></select></Field><button className="button main-button" disabled={busy}>Thêm chỗ đỗ</button></form></div>}
     {tab === 'staff' && <div className="two-column wide-left">
       <section className="panel"><h2>Nhân viên</h2>
         {staff.loading ? <Loading /> : !staff.data?.length ? <Empty>Chưa có tài khoản nhân viên.</Empty> : <div className="data-list">
-          {staff.data.map((person) => <div className="data-item" key={person.id}>
-            <div><strong>{person.email}</strong><span>{lots.data?.filter((lot) => person.parkingLotIds?.includes(lot.id)).map((lot) => lot.name).join(', ') || 'Chưa phân công bãi'}</span></div>
-            <div className="row-actions">
-              <button type="button" className="text-button" disabled={busy} onClick={() => editStaffLots(person)}>Phân công bãi</button>
-              <button type="button" className="text-danger" disabled={busy} onClick={() => revokeStaff(person)}>Thu hồi</button>
+          {staff.data.map((person) => {
+            const assignedLots = lots.data?.filter((lot) => person.parkingLotIds?.includes(lot.id)) || []
+            return <div className="data-item" key={person.id}>
+              <div>
+                <strong>{person.email}</strong>
+                <div className="staff-lot-chips">
+                  {assignedLots.length ? <>
+                    {assignedLots.slice(0, 3).map((lot) => <span className="lot-chip" key={lot.id}>{lot.name}</span>)}
+                    {assignedLots.length > 3 && <span className="lot-chip lot-chip-more" title={assignedLots.map((lot) => lot.name).join(', ')}>+{assignedLots.length - 3} bãi</span>}
+                  </> : <span className="lot-chip lot-chip-warn">Chưa phân công bãi</span>}
+                </div>
+              </div>
+              <div className="row-actions">
+                <button type="button" className="action-pill" disabled={busy} onClick={() => editStaffLots(person)}>Phân công bãi</button>
+                <button type="button" className="action-pill action-pill-danger" disabled={busy} onClick={() => revokeStaff(person)}>Thu hồi</button>
+              </div>
             </div>
-          </div>)}
+          })}
         </div>}
       </section>
       <div className="staff-assignment-panels">

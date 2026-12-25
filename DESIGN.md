@@ -13,17 +13,21 @@ All surfaces and ink pairs adapt automatically via `<meta name="color-scheme" co
 
 | Token | Light | Dark (Garage / Night) | Usage |
 | --- | --- | --- | --- |
-| `--surface-canvas` | `#eff6f6` | `#0d151b` | Page ground |
-| `--surface-card` | `#ffffff` | `#141f27` | Cards, panels, modals |
-| `--surface-elevated` | `#f8fbfb` | `#1a2832` | Nested summaries, estimate boxes |
-| `--surface-subtle` | `#e6f1f0` | `#1d2d37` | Tinted controls, chips |
-| `--ink-primary` | `#122833` | `#edf4f7` | Headings, primary copy |
-| `--ink-muted` | `#445e67` | `#9db2bc` | Secondary labels, helper copy |
-| `--border-hairline` | `#d0e1e1` | `#263945` | Card/panel dividers |
-| `--border-strong` | `#aac4c4` | `#375161` | Interactive control borders |
-| `--accent-customer` | `#087163` | `#2dd4bf` | Customer primary CTA & highlights |
-| `--accent-admin` | `#434699` | `#818cf8` | Admin portal identity |
-| `--accent-staff` | `#8a5214` | `#f59e0b` | Staff gate console identity |
+| `--surface-canvas` | `#f4f7f6` | `#090f13` | Page ground |
+| `--surface-card` | `#ffffff` | `#131e26` | Cards, panels, `.live-plan`, modals |
+| `--surface-elevated` | `#edf4f2` | `#1a2933` | Nested metrics, map switches, estimate boxes |
+| `--surface-subtle` | `#e2eeeb` | `#213440` | Hover tints, chips, progress tracks |
+| `--surface-band` | `#eaf2f3` | `#0e171e` | Tinted section bands (e.g. 3-step booking guide) |
+| `--card-top-highlight` | `rgba(255,255,255,0.9)` | `rgba(255,255,255,0.08)` | Subtle specular card top hairline |
+| `--ink-primary` | `#0f242e` | `#edf4f7` | Headings, primary copy |
+| `--ink-muted` | `#4a626d` | `#95acb7` | Secondary labels, helper copy |
+| `--border-hairline` | `#d5e2df` | `#243642` | Card/panel dividers |
+| `--border-strong` | `#a9c0bc` | `#364f5e` | Interactive control borders |
+| `--accent-teal` | `#087163` (ink `#fff`) | `#2dd4bf` (ink `#06201c`) | Coastal primary CTA, step 01, customer portal |
+| `--accent-sky` | `#0284c7` (bg `#e0f2fe`) | `#38bdf8` (bg `#0d2b40`) | Maps, car tags, directions, step 02 |
+| `--accent-amber` | `#d97706` (bg `#fef3c7`) | `#fbbf24` (bg `#38280b`) | City badge, motorbike tags, warnings, step 03, staff portal |
+| `--accent-indigo` | `#4338ca` (bg `#e0e7ff`) | `#818cf8` (bg `#1f2147`) | Admin portal identity & system KPIs |
+| `--accent-rose` | `#e11d48` (bg `#ffe4e6`) | `#fb7185` (bg `#3b1420`) | Full/critical capacity & destructive actions |
 
 Role-coded sidebar rails remain distinct (`#102d3e` customer, `#202750` admin, `#263244` staff) in both schemes.
 

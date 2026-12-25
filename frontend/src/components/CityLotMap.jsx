@@ -2,6 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
+const TILE_PROVIDERS = [
+  {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    options: {
+      maxZoom: 18,
+      attribution: 'Tiles &copy; Esri',
+    },
+  },
+  {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
+  },
+]
+
 export default function CityLotMap({ locations, selectedId, onChoose }) {
   const host = useRef(null)
   const view = useRef(null)
@@ -11,11 +28,41 @@ export default function CityLotMap({ locations, selectedId, onChoose }) {
     onChooseRef.current = onChoose
   }, [onChoose])
   useEffect(() => {
+    let disposed = false
+    let providerIndex = 0
+    let loadedAny = false
+    let errorCount = 0
     const map = L.map(host.current, { scrollWheelZoom: false, attributionControl: true })
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).on('tileerror', () => setTileError(true)).addTo(map)
+
+    function mountTiles(index) {
+      if (disposed) return null
+      const provider = TILE_PROVIDERS[index]
+      loadedAny = false
+      errorCount = 0
+      const layer = L.tileLayer(provider.url, provider.options)
+        .on('tileload', () => {
+          if (disposed) return
+          loadedAny = true
+          setTileError(false)
+        })
+        .on('tileerror', () => {
+          if (disposed || loadedAny) return
+          errorCount += 1
+          if (errorCount < 2) return
+          if (providerIndex < TILE_PROVIDERS.length - 1) {
+            providerIndex += 1
+            if (view.current?.tiles) map.removeLayer(view.current.tiles)
+            const nextLayer = mountTiles(providerIndex)
+            if (view.current && nextLayer) view.current.tiles = nextLayer
+          } else {
+            setTileError(true)
+          }
+        })
+        .addTo(map)
+      return layer
+    }
+
+    const tiles = mountTiles(providerIndex)
     const markers = new Map()
     const bounds = []
     for (const lot of locations) {
@@ -34,8 +81,20 @@ export default function CityLotMap({ locations, selectedId, onChoose }) {
     else map.setView([16.0544, 108.2022], 12, { animate: false })
     const observer = new ResizeObserver(() => map.invalidateSize({pan:false}))
     observer.observe(host.current)
-    view.current = {map, markers, tiles}
-    return () => { observer.disconnect(); map.remove(); view.current = null }
+    view.current = {
+      map,
+      markers,
+      tiles,
+      retry: () => {
+        if (disposed) return
+        setTileError(false)
+        providerIndex = 0
+        if (view.current?.tiles) map.removeLayer(view.current.tiles)
+        const nextLayer = mountTiles(0)
+        if (view.current && nextLayer) view.current.tiles = nextLayer
+      },
+    }
+    return () => { disposed = true; observer.disconnect(); map.remove(); view.current = null }
   }, [locations])
   useEffect(() => {
     if (!view.current) return
@@ -52,6 +111,6 @@ export default function CityLotMap({ locations, selectedId, onChoose }) {
   }, [locations, selectedId])
   return <div className="city-viewport">
     <div ref={host} className="city-map" role="region" aria-label="Bản đồ các bãi đỗ xe tại Đà Nẵng" />
-    {tileError && <button className="retry-tiles" type="button" onClick={() => {setTileError(false); view.current?.tiles.redraw()}}>Tải lại nền bản đồ</button>}
+    {tileError && <button className="retry-tiles" type="button" onClick={() => view.current?.retry()}>Tải lại nền bản đồ</button>}
   </div>
 }
