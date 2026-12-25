@@ -109,8 +109,15 @@
 }
 .portal-body .site-bottom nav a,
 .portal-body .site-bottom-meta button,
-.portal-body .site-bottom .footer-intro p {
+.portal-body .site-bottom .footer-intro p,
+.portal-body .site-bottom .footer-contact-list li,
+.portal-body .site-bottom .footer-copyright {
   color: var(--portal-rail-text);
+}
+.portal-body .site-bottom .footer-badges span {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
 }
 .portal-body .site-bottom nav a:hover,
 .portal-body .site-bottom-meta button:hover,

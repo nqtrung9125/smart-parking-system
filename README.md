@@ -53,8 +53,8 @@ flowchart LR
 ```
 
 - **Backend**: tổ chức theo mô hình MVC phân nhóm vai trò (`Admin/`, `Staff/`, `Customer/`, `Shared/`), tách riêng `Contracts/`, `Models/`, `Services/` và `Data/Queries/`.
-- **Frontend**: tầng View React 19 với bộ token `light-dark()` trong [DESIGN.md](DESIGN.md) và `frontend/src/tokens.css`, hỗ trợ cả Light Mode và Dark Mode.
-- **Database**: `parking_db` quản lý bằng EF Core Migrations (gồm `HardenIntegrityConstraints` bổ sung unique index, FK người duyệt và CHECK constraint). Thiết kế tham khảo tiếng Việt nằm riêng tại [smart-parking-db/](smart-parking-db/README.md).
+- **Frontend**: tầng View React 19 với bộ token Coastal Multi-Accent `light-dark()` trong `frontend/src/tokens.css`, hỗ trợ Light Mode / Dark Mode, Header dính (sticky) kèm breadcrumb theo vai trò và Footer 4 cột đầy đủ.
+- **Database**: `parking_db` quản lý bằng EF Core Migrations (gồm `HardenIntegrityConstraints` bổ sung unique index, FK người duyệt và CHECK constraint). Cấu hình Docker PostgreSQL nằm tại `smart-parking-db/compose.yaml`.
 
 ## Cài đặt trên Windows
 
@@ -231,28 +231,9 @@ smart-parking-system/
 │   ├── components/            # 2D/3D map, VietQR, Assistant, FeedbackProvider, ThemeToggle, Ui
 │   ├── auth/                  # AuthContext (auto refresh token)
 │   ├── lib/                   # api, theme, useResource, useNow, bookingTime, format
-│   └── tokens.css             # Semantic light-dark() design tokens
-├── smart-parking-db/          # Docker Compose, ERD tiếng Việt & thiet-ke-v2.sql
-├── scripts/                   # generate-training-data.mjs
-├── tests/                     # smoke.ps1 (PowerShell 7+)
-├── MO_DATABASE_DEMO.ps1       # Mở nhanh dữ liệu & sơ đồ demo PostgreSQL
-├── DESIGN.md                  # Hệ thống thiết kế UI (light/dark, typography, components)
-├── CODE_GUIDE.md              # Giải thích mã nguồn theo vai trò
-├── KIEN_TRUC_VA_NGHIEP_VU.md  # Kiến trúc & quy tắc nghiệp vụ chi tiết
-└── DEMO.md                    # Kịch bản thuyết trình & chạy demo hai máy
+│   └── tokens.css             # Semantic Coastal Multi-Accent light-dark() design tokens
+└── smart-parking-db/          # Docker Compose PostgreSQL 17
 ```
-
-| Tài liệu / Script | Nội dung |
-| --- | --- |
-| [DESIGN.md](DESIGN.md) | Hệ thống thiết kế giao diện (`Be Vietnam Pro`, `JetBrains Mono`, `light-dark()`, pattern UI) |
-| [CODE_GUIDE.md](CODE_GUIDE.md) | Lần theo từng luồng từ React View → ASP.NET Core Controller → PostgreSQL |
-| [KIEN_TRUC_VA_NGHIEP_VU.md](KIEN_TRUC_VA_NGHIEP_VU.md) | Kiến trúc 3 tầng, ràng buộc dữ liệu, công thức phí & dự báo |
-| [DEMO.md](DEMO.md) | Hướng dẫn chạy demo 2 máy với `parking_demo` & Tailscale Serve |
-| [backend/README.md](backend/README.md) | Tổng quan cấu trúc MVC trong `backend/Parking.Api` |
-| [frontend/README.md](frontend/README.md) | Tổng quan `frontend/src/views/` & design tokens |
-| [smart-parking-db/README.md](smart-parking-db/README.md) | Docker PostgreSQL & bản thiết kế [ERD tiếng Việt](smart-parking-db/erd-tieng-viet.md) |
-| [MO_DATABASE_DEMO.ps1](MO_DATABASE_DEMO.ps1) | Script mở nhanh sơ đồ và dữ liệu diễn tập từ PostgreSQL Docker |
-| [tests/smoke.ps1](tests/smoke.ps1) | Bộ kiểm tra tích hợp API tự động (chạy trên PowerShell 7+) |
 
 ## Ảnh giao diện (dự kiến)
 
@@ -267,17 +248,12 @@ smart-parking-system/
 ## Quy trình nhánh & kiểm tra chất lượng
 
 - **`main`**: nhánh tích hợp chính đã qua kiểm tra build và lint.
-- **`backend`**: phát triển ASP.NET Core API, EF Core migrations, database và script kiểm thử.
-- **`frontend`**: phát triển giao diện React, `DESIGN.md`, token sáng/tối và các thành phần 2D/3D.
+- **`backend`**: phát triển ASP.NET Core API, EF Core migrations và database.
+- **`frontend`**: phát triển giao diện React, token sáng/tối, Header/Footer và các thành phần 2D/3D.
 
 ```powershell
 # Kiểm tra build & lint cục bộ
 dotnet build ./backend/Parking.Api --nologo -v minimal
 npm run lint --prefix frontend
 npm run build --prefix frontend
-
-# Kiểm tra tích hợp API (PowerShell 7+, chạy trên database test riêng đã migrate)
-$env:PARKING_TEST_ADMIN_EMAIL = 'admin@example.test'
-$env:PARKING_TEST_ADMIN_PASSWORD = '<mat-khau-admin-test>'
-./tests/smoke.ps1 -BaseUrl https://localhost:7171
 ```

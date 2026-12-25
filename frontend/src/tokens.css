@@ -1,4 +1,4 @@
-/* Canonical design tokens & modern UI primitives — see SmartParking/DESIGN.md */
+/* Canonical Coastal Multi-Accent design tokens & modern UI primitives */
 :root {
   color-scheme: light dark;
   --font-sans: 'Be Vietnam Pro', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
@@ -362,7 +362,7 @@ dialog::backdrop {
 }
 
 .toast-item.toast-info {
-  border-left: 4px solid var(--accent-customer);
+  border-left: 4px solid var(--accent-teal);
 }
 
 .toast-close {
@@ -412,7 +412,6 @@ dialog::backdrop {
 .skeleton[aria-busy="true"] :is(p, h2, li, a:where(:not(:is(p, li, h1, h2, h3) a))) {
   --bar-height: 1.25cap;
   --bar-radius: calc(var(--bar-height) / 4);
-  --bar-gap: calc(1lh - var(--bar-height));
   display: block;
   min-block-size: calc(var(--lines, 1) * 1lh);
   line-clamp: var(--lines, 1);

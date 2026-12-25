@@ -11,6 +11,7 @@ export function Layout({ matchPortal = false }) {
   if (matchPortal && user) return <PortalLayout />
   return <div className="workspace-shell public-shell">
     <SiteHeader />
+    <div id="main-content" tabIndex={-1} />
     <Outlet />
     <SiteFooter />
   </div>

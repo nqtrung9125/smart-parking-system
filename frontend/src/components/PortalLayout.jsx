@@ -97,6 +97,11 @@ export default function PortalLayout({ area }) {
   const admin = user.roles.includes('Admin')
   const browsing = location.pathname === '/' || location.pathname.startsWith('/lots/')
   const bottomLinks = mobileTabs[view]
+  const matchedNav = [...config.primary, ...accountLinks].find(({ to }) => currentLink(to, location))
+  const currentPageLabel = matchedNav?.label ||
+    (location.pathname === '/' ? 'Bản đồ & danh sách bãi' :
+      location.pathname.startsWith('/lots/') ? 'Chi tiết bãi xe' :
+        location.pathname === '/parking-search' ? 'Tìm bãi theo giờ đến' : null)
 
   return <div className={'workspace-shell portal-shell portal-' + view + (bottomLinks ? ' has-bottom-nav' : '')}>
     <aside className="portal-sidebar" aria-label={config.title}>
@@ -116,12 +121,17 @@ export default function PortalLayout({ area }) {
           <AssistantMenuButton />
         </NavDisclosure>
         <div className="portal-top-links">
-          {view !== 'customer' && <span className="portal-context">{config.title}</span>}
+          <span className={'portal-role-badge role-' + view}>{config.title}</span>
+          {currentPageLabel && <>
+            <span className="portal-crumb-sep" aria-hidden="true">/</span>
+            <span className="portal-page-crumb">{currentPageLabel}</span>
+          </>}
           <Link to="/#lots" aria-current={browsing ? 'location' : undefined}>{ownArea === 'staff' ? 'Bãi phụ trách' : 'Danh sách bãi xe'}</Link>
           {view === 'customer' && ownArea !== 'customer' && <Link to={portalPaths[ownArea]}>{areas[ownArea].title}</Link>}
         </div>
         <div className="topbar-actions"><ThemeToggle /><AssistantMenuButton className="assistant-header-action" /><AccountLink user={user} /></div>
       </header>
+      <div id="main-content" tabIndex={-1} />
       <Outlet />
       <SiteFooter area={view} />
     </div>
