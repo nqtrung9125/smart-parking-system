@@ -1,7 +1,0 @@
-POST https://localhost:7171/api/parking-lots
-Content-Type: application/json
-
-{
-  "name": "Bãi xe trung tâm",
-  "address": "123 Nguyễn Trãi, Hà Nội"
-}

@@ -17,7 +17,7 @@ namespace Parking.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -258,7 +258,10 @@ namespace Parking.Api.Migrations
 
                     b.HasKey("Code");
 
-                    b.ToTable("BankReceipts");
+                    b.ToTable("BankReceipts", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankReceipts_CodeFormat", "btrim(\"Code\") <> '' AND \"Code\" = upper(btrim(\"Code\")) AND strpos(\"Code\", ' ') = 0");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.ForecastObservation", b =>
@@ -288,7 +291,10 @@ namespace Parking.Api.Migrations
 
                     b.HasIndex("ObservedUtc");
 
-                    b.ToTable("ForecastObservations");
+                    b.ToTable("ForecastObservations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ForecastObservations_TimeOrder", "\"TargetUtc\" > \"ObservedUtc\"");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.ParkingExtension", b =>
@@ -337,7 +343,16 @@ namespace Parking.Api.Migrations
                         .IsUnique()
                         .HasFilter("\"Status\" = 1");
 
-                    b.ToTable("ParkingExtensions");
+                    b.HasIndex("ReviewedById");
+
+                    b.ToTable("ParkingExtensions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ParkingExtensions_Amounts", "\"AccruedLateDays\" >= 0 AND \"AccruedLateFee\" >= 0 AND \"EstimatedFee\" >= 0");
+
+                            t.HasCheckConstraint("CK_ParkingExtensions_Status", "\"Status\" BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("CK_ParkingExtensions_TimeOrder", "\"RequestedEndUtc\" > \"PreviousEndUtc\"");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.ParkingLot", b =>
@@ -373,6 +388,9 @@ namespace Parking.Api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("BankTransferRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal?>("BaseFee")
                         .HasPrecision(12, 2)
@@ -425,13 +443,20 @@ namespace Parking.Api.Migrations
                         .IsUnique()
                         .HasFilter("\"CheckOutUtc\" IS NULL");
 
-                    b.HasIndex("ReservationId");
+                    b.HasIndex("ReservationId")
+                        .IsUnique()
+                        .HasFilter("\"ReservationId\" IS NOT NULL");
 
                     b.HasIndex("VehicleId")
                         .IsUnique()
                         .HasFilter("\"CheckOutUtc\" IS NULL");
 
-                    b.ToTable("ParkingSessions");
+                    b.ToTable("ParkingSessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ParkingSessions_Amounts", "\"DepositApplied\" >= 0 AND (\"Fee\" IS NULL OR \"Fee\" >= 0)");
+
+                            t.HasCheckConstraint("CK_ParkingSessions_TimeOrder", "\"CheckOutUtc\" IS NULL OR \"CheckOutUtc\" >= \"CheckInUtc\"");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.ParkingSpot", b =>
@@ -496,7 +521,12 @@ namespace Parking.Api.Migrations
                     b.HasIndex("ParkingSessionId")
                         .IsUnique();
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Payments_Method", "\"Method\" BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.Reservation", b =>
@@ -585,7 +615,16 @@ namespace Parking.Api.Migrations
 
                     b.HasIndex("ParkingSpotId", "StartUtc", "EndUtc");
 
-                    b.ToTable("Reservations");
+                    b.ToTable("Reservations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Reservations_Deposit", "\"DepositAmount\" >= 0 AND (\"CapturedDeposit\" IS NULL OR (\"CapturedDeposit\" >= 0 AND \"CapturedDeposit\" <= \"DepositAmount\"))");
+
+                            t.HasCheckConstraint("CK_Reservations_DepositSettled", "(\"DepositSettledUtc\" IS NULL) = (\"CapturedDeposit\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Reservations_Status", "\"Status\" BETWEEN 1 AND 7");
+
+                            t.HasCheckConstraint("CK_Reservations_TimeOrder", "\"EndUtc\" > \"StartUtc\"");
+                        });
                 });
 
             modelBuilder.Entity("Parking.Api.Models.StaffParkingLot", b =>
@@ -685,12 +724,23 @@ namespace Parking.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApprovedById");
+
+                    b.HasIndex("BankTransactionCode")
+                        .IsUnique()
+                        .HasFilter("\"BankTransactionCode\" IS NOT NULL");
+
                     b.HasIndex("TransferReference")
                         .IsUnique();
 
                     b.HasIndex("OwnerId", "CreatedAtUtc");
 
-                    b.ToTable("WalletTopUps");
+                    b.ToTable("WalletTopUps", t =>
+                        {
+                            t.HasCheckConstraint("CK_WalletTopUps_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_WalletTopUps_Approval", "(\"ApprovedAtUtc\" IS NULL) = (\"ApprovedById\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -771,6 +821,11 @@ namespace Parking.Api.Migrations
                         .HasForeignKey("ParkingSessionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ParkingSession");
                 });
@@ -882,6 +937,11 @@ namespace Parking.Api.Migrations
 
             modelBuilder.Entity("Parking.Api.Models.WalletTopUp", b =>
                 {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")

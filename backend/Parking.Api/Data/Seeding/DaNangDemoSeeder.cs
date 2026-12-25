@@ -73,7 +73,7 @@ public static class DaNangDemoSeeder
                         var arrival = date.AddHours(6 + wave * 5).AddMinutes(random.Next(25, 100));
                         var hours = random.Next(2, 5);
                         var price = (type == ParkingSpotType.Car ? 15000 : 5000) * hours;
-                        var session = new ParkingSession { Vehicle = vehicle, ParkingSpot = spot, CheckInUtc = arrival, CheckOutUtc = arrival.AddHours(hours), Fee = price };
+                        var session = new ParkingSession { Vehicle = vehicle, ParkingSpot = spot, CheckInUtc = arrival, CheckOutUtc = arrival.AddHours(hours), Fee = price, BaseFee = price, BillableHours = hours };
                         db.ParkingSessions.Add(session);
                         db.Payments.Add(new Payment { ParkingSession = session, Amount = price, Method = PaymentMethod.Cash, PaidAtUtc = arrival.AddHours(hours) });
                     }
@@ -84,7 +84,7 @@ public static class DaNangDemoSeeder
                     db.ParkingSessions.Add(new ParkingSession { Vehicle = vehicle, ParkingSpot = spot, CheckInUtc = now.AddMinutes(-18) });
                 else if (i == 1)
                     db.ParkingSessions.Add(new ParkingSession { Vehicle = vehicle, ParkingSpot = spot,
-                        CheckInUtc = now.AddHours(-1), CheckOutUtc = now.AddMinutes(-5), Fee = 15000 });
+                        CheckInUtc = now.AddHours(-1), CheckOutUtc = now.AddMinutes(-5), Fee = 15000, BaseFee = 15000, BillableHours = 1 });
                 else if (i % 7 == 2)
                     db.Reservations.Add(new Reservation { Owner = demoOwner, Vehicle = vehicle, ParkingSpot = spot,
                         StartUtc = now.AddMinutes(-5), EndUtc = now.AddHours(2), CreatedAtUtc = now.AddHours(-1) });
