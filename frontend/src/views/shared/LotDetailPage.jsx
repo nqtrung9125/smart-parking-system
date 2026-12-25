@@ -1,13 +1,14 @@
+// View [Shared]: Chi tiết bãi đỗ xe, sơ đồ ô đỗ 2D/3D và đặt chỗ.
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { useAuth } from '../auth/useAuth'
-import { portalFor } from '../lib/portal'
-import { useResource } from '../lib/useResource'
-import { PageHeader, Loading, Notice, Empty } from '../components/Ui'
-import { spotStatus, vehicleType } from '../lib/format'
-import ForecastPanel from '../components/ForecastPanel'
+import { useAuth } from '../../auth/useAuth'
+import { portalFor } from '../../lib/portal'
+import { useResource } from '../../lib/useResource'
+import { PageHeader, Loading, Notice, Empty } from '../../components/Ui'
+import { spotStatus, vehicleType } from '../../lib/format'
+import ForecastPanel from '../../components/ForecastPanel'
 
-const SpotScene = lazy(() => import('../components/SpotScene'))
+const SpotScene = lazy(() => import('../../components/SpotScene'))
 const noSpots = []
 const groups = { Available: 'Trống', Occupied: 'Có xe', Reserved: 'Đã đặt', Inactive: 'Tạm đóng' }
 

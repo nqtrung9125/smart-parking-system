@@ -60,7 +60,11 @@ export default function SpotScene({ spots, selectedId, filter = 0, onSelect, pre
     sun.shadow.normalBias = .07
     scene.add(sun)
     const world = buildParkingWorld(scene, layout)
-    const render = () => renderer.render(scene, camera)
+    let suppressRender = false
+    const render = () => {
+      if (suppressRender || !element.clientWidth || !element.clientHeight) return
+      renderer.render(scene, camera)
+    }
     const update = (id, kind) => {
       world.showSelection(id, kind)
       renderer.shadowMap.needsUpdate = true
@@ -70,9 +74,10 @@ export default function SpotScene({ spots, selectedId, filter = 0, onSelect, pre
         const size = point ? Math.max(7, distance * .23) : distance * .9
         controls.target.set(x, 0, z)
         camera.position.set(x + size * .67, size * .88, z + size * .88)
-        controls.update()
+        suppressRender = true
+        try { controls.update() } finally { suppressRender = false }
       }
-      if (element.clientWidth > 0 && element.clientHeight > 0) render()
+      render()
     }
     view.current = { update }
     const resize = new ResizeObserver(() => {
@@ -89,9 +94,15 @@ export default function SpotScene({ spots, selectedId, filter = 0, onSelect, pre
     update(live.current.selectedId, live.current.filter)
     let down
     const ray = new THREE.Raycaster()
-    const pointerDown = (event) => { down = [event.clientX, event.clientY] }
+    const pointerDown = (event) => {
+      if (event.button !== 0) { down = null; return }
+      down = [event.clientX, event.clientY]
+    }
+    const pointerCancel = () => { down = null }
     const pointerUp = (event) => {
-      if ((preview && !interactivePreview) || !down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6) return
+      const start = down
+      down = null
+      if (event.button !== 0 || (preview && !interactivePreview) || !start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 6) return
       const rect = canvas.getBoundingClientRect()
       ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2), camera)
       const target = ray.intersectObjects(world.targets, false).find(({ object }) => !live.current.filter || object.userData.spot.type === live.current.filter)
@@ -100,6 +111,7 @@ export default function SpotScene({ spots, selectedId, filter = 0, onSelect, pre
     const contextLost = (event) => { event.preventDefault(); setUnavailable(true) }
     canvas.addEventListener('pointerdown', pointerDown)
     canvas.addEventListener('pointerup', pointerUp)
+    canvas.addEventListener('pointercancel', pointerCancel)
     canvas.addEventListener('webglcontextlost', contextLost)
     return () => {
       view.current = null
@@ -107,9 +119,11 @@ export default function SpotScene({ spots, selectedId, filter = 0, onSelect, pre
       controls.dispose()
       canvas.removeEventListener('pointerdown', pointerDown)
       canvas.removeEventListener('pointerup', pointerUp)
+      canvas.removeEventListener('pointercancel', pointerCancel)
       canvas.removeEventListener('webglcontextlost', contextLost)
       world.dispose()
       sun.shadow.dispose()
+      renderer.forceContextLoss()
       renderer.dispose()
       canvas.remove()
     }

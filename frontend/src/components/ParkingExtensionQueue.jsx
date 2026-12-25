@@ -19,7 +19,10 @@ export default function ParkingExtensionQueue({ token, onReview }) {
       setMessage(approve ? 'Đã duyệt gia hạn.' : 'Đã từ chối gia hạn.')
       pending.refresh()
       onReview()
-    } catch (cause) { setError(cause.message) }
+    } catch (cause) {
+      setError(cause.message)
+      if (cause.status === 404 || cause.status === 409) pending.refresh()
+    }
     finally { setBusy(false) }
   }
 

@@ -53,6 +53,15 @@ function ExtensionCard({ extension, actionable, busy, confirm }) {
   </section>
 }
 
+const openAssistant = 'parking:open-assistant'
+
+export function AssistantMenuButton({ className }) {
+  return <button type="button" className={className} aria-haspopup="dialog" aria-controls="parking-assistant-panel"
+    onClick={event => window.dispatchEvent(new CustomEvent(openAssistant, {
+      detail: event.currentTarget.closest('details')?.querySelector('summary') || event.currentTarget,
+    }))}>Trợ lý AI</button>
+}
+
 export default function ParkingAssistant() {
   const { user, token } = useAuth()
   return <AssistantPanel key={user?.id || 'guest'} user={user} token={token} />
@@ -61,7 +70,7 @@ export default function ParkingAssistant() {
 function AssistantPanel({ user, token }) {
   const location = useLocation()
   const panel = useRef(null)
-  const launcher = useRef(null)
+  const returnFocus = useRef(null)
   const input = useRef(null)
   const log = useRef(null)
   const inFlight = useRef(false)
@@ -77,15 +86,20 @@ function AssistantPanel({ user, token }) {
   function close(restoreFocus = false) {
     panel.current.close()
     setOpen(false)
-    if (restoreFocus) launcher.current?.focus()
+    if (restoreFocus) returnFocus.current?.focus()
   }
 
-  function toggle() {
-    if (panel.current.open) { close(true); return }
-    panel.current.show()
-    input.current?.focus()
-    setOpen(true)
-  }
+  useEffect(() => {
+    function show(event) {
+      if (panel.current.open) return
+      returnFocus.current = event.detail
+      panel.current.showModal()
+      input.current?.focus()
+      setOpen(true)
+    }
+    window.addEventListener(openAssistant, show)
+    return () => window.removeEventListener(openAssistant, show)
+  }, [])
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -148,10 +162,8 @@ function AssistantPanel({ user, token }) {
   }
 
   return <div className="parking-assistant">
-    <button ref={launcher} type="button" className="assistant-launcher" onClick={toggle}
-      aria-expanded={open} aria-controls="parking-assistant-panel">Trợ lý AI <span aria-hidden="true">↗</span></button>
     <dialog ref={panel} id="parking-assistant-panel" className="assistant-panel" aria-labelledby="assistant-title"
-      onKeyDown={event => { if (event.key === 'Escape') close(true) }}>
+      onCancel={event => { event.preventDefault(); close(true) }}>
       <header><div><h2 id="assistant-title">Trợ lý Smart Parking</h2><span>Tìm bãi, xem lịch và đặt chỗ</span></div>
         <button type="button" aria-label="Đóng trợ lý" onClick={() => close(true)}>×</button>
       </header>
@@ -185,6 +197,10 @@ function AssistantPanel({ user, token }) {
           <button type="button" disabled={!!status} onClick={() => send(messages.findLast(item => item.role === 'user')?.text || '')}>
             Tìm lại và cập nhật giá
           </button>
+        </div>}
+        {role === 'customer' && <div className="assistant-actions">
+          <Link to="/parking-search" onClick={() => close()}>Tìm bãi theo giờ</Link>
+          <Link to="/reservations" onClick={() => close()}>Mở đặt chỗ</Link>
         </div>}
       </div>}
       {user && <form className="assistant-form" onSubmit={event => { event.preventDefault(); send(draft) }}>

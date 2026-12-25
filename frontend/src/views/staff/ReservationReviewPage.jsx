@@ -1,14 +1,18 @@
+// View [Staff/Admin]: Xem và duyệt lịch đặt chỗ theo các bãi phụ trách.
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
-import { api } from '../lib/api'
-import { useResource } from '../lib/useResource'
-import { dateTime, money, parkingDuration } from '../lib/format'
-import { PageHeader, Notice, Loading, Empty, Field } from '../components/Ui'
-import Icon from '../components/Icon'
-import ReservationBadge from '../components/ReservationBadge'
+import { useAuth } from '../../auth/useAuth'
+import { api } from '../../lib/api'
+import { useResource } from '../../lib/useResource'
+import { dateTime, money, parkingDuration } from '../../lib/format'
+import { PageHeader, Notice, Loading, Empty, Field } from '../../components/Ui'
+import { useConfirm, useToast } from '../../components/feedback'
+import Icon from '../../components/Icon'
+import ReservationBadge from '../../components/ReservationBadge'
 
 export default function ReservationReviewPage() {
   const { token, user } = useAuth()
+  const confirm = useConfirm()
+  const toast = useToast()
   const isAdmin = user.roles.includes('Admin')
   const upcoming = useResource('/api/reservations/upcoming', token, { refreshInterval: 15000 })
   const pending = useResource('/api/reservations/pending', token, { refreshInterval: 15000 })
@@ -29,13 +33,20 @@ export default function ReservationReviewPage() {
   function refresh() { assigned.refresh(); pending.refresh(); upcoming.refresh() }
 
   async function release(item) {
-    if (!window.confirm(`Bãi hủy lịch #${item.id} và hoàn cọc ${money(item.depositAmount)} cho khách?`)) return
+    const ok = await confirm({
+      title: `Hủy lịch #${item.id}?`,
+      message: `Bãi hủy lịch #${item.id} và hoàn cọc ${money(item.depositAmount)} cho khách?`,
+      confirmLabel: 'Hủy và hoàn cọc',
+      danger: true,
+    })
+    if (!ok) return
     setWorking(true)
     setError('')
     setMessage('')
     try {
       await api('/api/reservations/' + item.id + '/release', { method: 'POST', token })
       setMessage('Đã hủy lịch #' + item.id + ' theo yêu cầu của bãi.')
+      toast(`Đã hủy lịch #${item.id} và hoàn cọc.`)
       refresh()
     } catch (cause) { setError(cause.message) }
     finally { setWorking(false) }

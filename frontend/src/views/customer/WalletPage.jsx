@@ -1,19 +1,20 @@
+// View [Customer]: Xem số dư, tiền cọc đang giữ và nạp tiền qua VietQR.
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth'
-import Icon from '../components/Icon'
-import QrImage from '../components/QrImage'
-import { Empty, Field, Loading, Notice, PageHeader } from '../components/Ui'
-import { api } from '../lib/api'
-import { dateTime, money } from '../lib/format'
-import { useResource } from '../lib/useResource'
+import { useAuth } from '../../auth/useAuth'
+import Icon from '../../components/Icon'
+import VietQrDetails from '../../components/VietQrDetails'
+import { Empty, Field, Loading, Notice, PageHeader } from '../../components/Ui'
+import { api } from '../../lib/api'
+import { dateTime, money } from '../../lib/format'
+import { useResource } from '../../lib/useResource'
 
 const maximum = 499999999
 const suggestions = [50000, 100000, 200000]
 
 export default function WalletPage() {
   const { token } = useAuth()
-  const wallet = useResource('/api/wallet/mine', token, { refreshInterval: 15000 })
+  const wallet = useResource('/api/wallet/mine', token, { refreshInterval: 15000, keepPrevious: true })
   const [amount, setAmount] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState('')
@@ -49,7 +50,7 @@ export default function WalletPage() {
     <PageHeader title="Số dư gửi xe" description="Nạp bằng VietQR để đặt cọc giữ chỗ và thanh toán phí gửi xe."
       actions={<button type="button" className="button light-button" disabled={wallet.loading || busy} onClick={wallet.refresh}>Cập nhật</button>} />
     <Notice error={error || wallet.error} />
-    {wallet.loading ? <Loading /> : wallet.data && <>
+    {wallet.loading && !wallet.data ? <Loading /> : wallet.data && <>
       <div className="portal-card bills-total">
         <span className="portal-icon"><Icon name="wallet" /></span>
         <div><span>Số dư khả dụng</span><strong>{money(wallet.data.balance)}</strong></div>
@@ -71,15 +72,13 @@ export default function WalletPage() {
             <button className="button main-button" disabled={busy}>{busy ? 'Đang tạo mã…' : 'Tạo mã VietQR'}</button>
           </form> : <Empty>Chưa cấu hình tài khoản nhận VietQR.</Empty>}
           {selected && <section className="bill-transfer" aria-label="Thông tin yêu cầu nạp">
-            {selected.payload && <QrImage value={selected.payload} label="VietQR nạp số dư gửi xe" />}
-            <div>
-              <p><strong>{money(selected.amount)}</strong></p>
-              {selected.approvedAtUtc ? <p>Đã cộng vào số dư lúc {dateTime(selected.approvedAtUtc)}.</p> : <>
-                <p>{selected.name} · {selected.account}</p>
-                <p>Nội dung <code>{selected.transferReference}</code></p>
-                <p>Số dư sẽ cập nhật sau khi Admin đối chiếu sao kê.</p>
-              </>}
-            </div>
+            {selected.approvedAtUtc ?
+              <p>Đã cộng {money(selected.amount)} vào số dư lúc {dateTime(selected.approvedAtUtc)}.</p> :
+              <div>
+                <span className="pill pill-amber">Chờ đối soát</span>
+                <VietQrDetails key={selected.id} transfer={selected} reference={selected.transferReference} label="VietQR nạp số dư gửi xe" />
+                <p>Chuyển đúng số tiền và nội dung. Số dư cập nhật sau khi Admin duyệt khoản thực nhận.</p>
+              </div>}
           </section>}
         </section>
         <section className="panel">

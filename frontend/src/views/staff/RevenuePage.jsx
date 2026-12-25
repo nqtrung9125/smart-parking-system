@@ -1,9 +1,10 @@
+// View [Staff/Admin]: Báo cáo doanh thu theo bãi và theo ngày / tháng / năm.
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
-import { Field, Empty, Loading, Notice, PageHeader } from '../components/Ui'
-import Icon from '../components/Icon'
-import { useResource } from '../lib/useResource'
-import { money } from '../lib/format'
+import { useAuth } from '../../auth/useAuth'
+import { Field, Empty, Loading, Notice, PageHeader } from '../../components/Ui'
+import Icon from '../../components/Icon'
+import { useResource } from '../../lib/useResource'
+import { money } from '../../lib/format'
 import './revenue.css'
 
 const periods = { day: 'Ngày', month: 'Tháng', year: 'Năm' }

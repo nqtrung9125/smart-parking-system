@@ -1,9 +1,10 @@
+// View [Shared]: Cài đặt xác thực hai bước (2FA/OTP) cho tài khoản.
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
-import { api } from '../lib/api'
-import { useResource } from '../lib/useResource'
-import { Field, Loading, Notice, PageHeader } from '../components/Ui'
-import QrImage from '../components/QrImage'
+import { useAuth } from '../../auth/useAuth'
+import { api } from '../../lib/api'
+import { useResource } from '../../lib/useResource'
+import { Field, Loading, Notice, PageHeader } from '../../components/Ui'
+import QrImage from '../../components/QrImage'
 
 const endpoint = '/api/security/authenticator'
 

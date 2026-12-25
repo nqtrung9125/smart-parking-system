@@ -2,6 +2,8 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { useRef } from 'react'
 import NavDisclosure from './NavDisclosure'
 import AccountLink from './AccountLink'
+import { AssistantMenuButton } from './ParkingAssistant'
+import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '../auth/useAuth'
 import { portalFor, portalPaths } from '../lib/portal'
 import './site-chrome.css'
@@ -25,8 +27,14 @@ export function SiteHeader() {
   return <header className="site-top" id="site-top"><div className="site-shell">
     <Brand />
     <nav className="site-nav" aria-label="Điều hướng chính">{navigation}</nav>
-    <NavDisclosure className="mobile-menu" label="Mở điều hướng" trigger="☰ Menu"><nav aria-label="Điều hướng di động">{navigation}</nav></NavDisclosure>
-    <div className="site-account">{user ? <AccountLink user={user} /> : <Link className="site-login" to="/login">Đăng nhập <span aria-hidden="true">↗</span></Link>}</div>
+    <NavDisclosure className="mobile-menu" label="Mở điều hướng" trigger="☰ Menu">
+      <nav aria-label="Điều hướng di động">{navigation}<AssistantMenuButton /></nav>
+    </NavDisclosure>
+    <div className="site-account topbar-actions">
+      <ThemeToggle />
+      <AssistantMenuButton className="assistant-header-action" />
+      {user ? <AccountLink user={user} /> : <Link className="site-login" to="/login">Đăng nhập <span aria-hidden="true">↗</span></Link>}
+    </div>
   </div></header>
 }
 
@@ -51,6 +59,7 @@ export function SiteFooter({ area }) {
         {footerLinks[view].map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}</nav>
       <nav aria-label="Hỗ trợ và tài khoản"><h2>Trợ giúp</h2>
         <button type="button" onClick={() => dialog.current.showModal()}>Hướng dẫn sử dụng</button>
+        <AssistantMenuButton />
         <Link to={user ? '/account' : '/login'}>{user ? 'Hồ sơ tài khoản' : 'Đăng nhập'}</Link>
         {!user && <Link to="/register">Tạo tài khoản</Link>}
       </nav>
